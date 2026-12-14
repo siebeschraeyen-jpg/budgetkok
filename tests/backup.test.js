@@ -1,0 +1,20 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { maakBackup, leesBackup } from '../src/lib/backup.js';
+
+const ctx = { producten: { ei: {} }, recepten: { omelet: {} }, winkels: { Aldi: 1 } };
+const plan = { start: '2026-12-14', dagen: 1, bedrag: 5, modus: 'periode', eten: ['avond'], betaald: 0, winkels: ['Aldi'], gekocht: [], maaltijden: [{ avond: { r: 'omelet', vast: true } }] };
+const staat = { klaar: true, thema: 'licht', toestellen: ['oven'], voorraad: { ei: 6 }, winkels: ['Aldi'], maxWinkels: 2, niet: [], wacht: ['omelet'], maxtijd: 30, mealprep: true, vegdagen: [1], snel: [{ bedrag: 22, modus: 'periode' }], budget: { bedrag: 22, modus: 'periode', dagen: 7, eten: ['avond'] }, prijzen: { ei: { Aldi: 2.5 } }, plan };
+
+test('back-up maken en terugzetten geeft exact dezelfde gegevens', () => {
+  assert.deepEqual(leesBackup(maakBackup(staat), ctx).staat, staat);
+});
+test('andere bestanden worden geweigerd met een duidelijke uitleg', () => {
+  assert.throws(() => leesBackup('hallo', ctx), /geen geldig/);
+  assert.throws(() => leesBackup('{"a":1}', ctx), /geen back-up/);
+  assert.throws(() => leesBackup(JSON.stringify({ soort: 'budgetkok-backup', versie: 2, staat: {} }), ctx), /nieuwere versie/);
+});
+test('onbekende producten en foute waarden vallen weg, een kapot plan ook', () => {
+  const r = leesBackup(maakBackup({ ...staat, voorraad: { ei: 2, bestaatniet: 3, __proto__: 1 }, prijzen: { ei: { Aldi: -1 } }, plan: { ...plan, maaltijden: [{ avond: { r: 'weg' } }] } }), ctx);
+  assert.deepEqual(r.staat.voorraad, { ei: 2 }); assert.deepEqual(r.staat.prijzen, {}); assert.equal(r.staat.plan, null); assert.ok(r.planWeg);
+});
