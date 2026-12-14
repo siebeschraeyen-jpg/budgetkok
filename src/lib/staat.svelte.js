@@ -6,6 +6,7 @@ import { afrond, budgetVoorPeriode, onthoudBedrag } from './budget.js';
 import { prijsBij, prijstabel, kiesWinkels } from './prijzen.js';
 import { trekAf } from './koken.js';
 import { geldig } from './promos.js';
+import { maandVan, overzicht, voorstel, historiek, zonderTicket, maakGeschat } from './maand.js';
 import { bereken, alternatieven, verplaats, TYPES } from './planner.js';
 
 export const producten = Object.fromEntries(basis.producten.map((p) => [p.id, p]));
@@ -22,6 +23,7 @@ export const S = $state({
   budget: { bedrag: null, modus: 'periode', dagen: 7, eten: [...TYPES] }, snel: [],
   niet: [], maxtijd: 30, mealprep: false, vegdagen: [],
   prijzen: {}, promos: [], plan: null, wacht: [],
+  maanden: {}, tickets: [],
 });
 
 export async function laad() {
@@ -74,6 +76,37 @@ export const K = {
   get eisen() { return { toestellen: S.toestellen, niet: S.niet, maxtijd: S.maxtijd }; },
 };
 
+/* ---------- maandbudget en kastickets ---------- */
+const nieuwId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+/** Wat je volgens je plan in die maand nog uitgeeft. */
+const geplandIn = (m) => (som?.items ?? []).reduce((s, i) => s + (maandVan(dagen[i.week] ?? D.vandaag) === m ? i.kost : 0), 0)
+  + zonderTicket(S.plan).reduce((s, g) => s + (maandVan(g.dag ?? D.vandaag) === m ? g.kost : 0), 0);
+export const maandOverzicht = (m) => overzicht({ maand: m, maanden: S.maanden, tickets: S.tickets, gepland: geplandIn(m), vandaag: D.vandaag });
+export const maandHistoriek = () => historiek({ maanden: S.maanden, tickets: S.tickets, vandaag: D.vandaag });
+export const budgetVoorstel = (start, n) => voorstel({ maanden: S.maanden, tickets: S.tickets, los: zonderTicket(S.plan), start, dagen: n, vandaag: D.vandaag });
+
+/** Past je maandbudget aan. Rekent je plan met dat maandbedrag, dan schuift het mee en blijven vaste maaltijden staan. */
+export async function zetMaandbudget(m, bedrag) {
+  S.maanden[m] = { budget: bedrag };
+  if (S.plan?.modus === 'maand' && maandVan(S.plan.start) === m && S.plan.bedrag !== bedrag && !K.voorbij) {
+    S.plan.bedrag = bedrag; if (await plan()) return zeg('Maandbudget bewaard, je plan is bijgewerkt');
+  }
+  zeg('Maandbudget bewaard');
+}
+export const losVoor = (winkel, tot = null) => zonderTicket(S.plan, { winkel, tot, vandaag: D.vandaag });
+export function bewaarTicket({ id, datum, winkel, bedrag }) {
+  const oud = S.tickets.find((t) => t.id === id), nr = id ?? nieuwId(), t = { id: nr, datum, winkel, bedrag };
+  if (oud && oud.winkel === winkel) { if (oud.geraamd) t.geraamd = oud.geraamd; }
+  else {
+    if (oud) maakLos(id);
+    const mee = losVoor(winkel, datum), g = afrond(mee.reduce((s, x) => s + x.kost, 0));
+    for (const x of mee) x.ticket = nr; if (g > 0) t.geraamd = g;
+  }
+  S.tickets = [...S.tickets.filter((x) => x.id !== nr), t];
+}
+const maakLos = (id) => { for (const g of S.plan?.gekocht ?? []) if (g.ticket === id) delete g.ticket; };
+export function wisTicket(id) { maakLos(id); S.tickets = S.tickets.filter((t) => t.id !== id); }
+
 /* ---------- plannen ---------- */
 const opties = (plan, prijzen) => $state.snapshot({
   recepten, producten, prijzen, voorraad: S.voorraad, toestellen: S.toestellen, niet: S.niet, maxtijd: S.maxtijd,
@@ -121,6 +154,8 @@ export async function plan({ nieuw = false, vorm = null } = {}) {
     const aantallen = {}; for (const i of kijk(sets[n]).items) (aantallen[i.id] ??= {})[i.week] = i.n;
     let winkels = kiesWinkels(aantallen, producten, w, S.maxWinkels, prijs, promo), som = kijk(winkels);
     const eerste = kijk(sets[n]); if (eerste.totaal < som.totaal) { winkels = sets[n]; som = eerste; }
+    if (nieuw) S.tickets.push(...maakGeschat(p, D.vandaag, nieuwId));
+    if (vorm?.modus === 'maand' && (nieuw || !p || p.modus !== 'maand' || p.bedrag !== vorm.bedrag)) S.maanden[maandVan(basisPlan.start)] = { budget: vorm.bedrag };
     S.plan = { ...basisPlan, maaltijden: uit.maaltijden, winkels, bespaard: som.eigenWaarde, promoWinst: som.promoWinst };
     S.wacht = S.wacht.filter((r) => !gezet.includes(r));
     if (vorm) { Object.assign(S.budget, { bedrag: vorm.bedrag, modus: vorm.modus, dagen: vorm.dagen, eten: [...vorm.eten] }); S.snel = onthoudBedrag($state.snapshot(S.snel), vorm.bedrag, vorm.modus); }
@@ -130,12 +165,17 @@ export async function plan({ nieuw = false, vorm = null } = {}) {
   finally { ui.bezig = false; }
 }
 
-export async function inPlan(r) {
-  if (!S.plan || K.voorbij) { if (!S.wacht.includes(r.id)) S.wacht.push(r.id); zeg('Bewaard voor je volgende plan'); return; }
-  const d = zetVast(S.plan, r.id, vanaf);
-  if (d < 0) { zeg(r.type.some((t) => S.plan.eten.includes(t)) ? 'Er is geen vrije plek meer in je plan' : 'Deze maaltijd staat uit in je plan'); return; }
+/** Geeft een functie terug die de keuze ongedaan maakt, of null als er geen plek was. */
+export function inPlan(r) {
+  if (!S.plan || K.voorbij) {
+    const nieuw = !S.wacht.includes(r.id); if (nieuw) S.wacht.push(r.id); zeg('Bewaard voor je volgende plan');
+    return () => { if (nieuw) S.wacht = S.wacht.filter((x) => x !== r.id); };
+  }
+  const voor = $state.snapshot(S.plan.maaltijden), start = S.plan.start, d = zetVast(S.plan, r.id, vanaf);
+  if (d < 0) { zeg(r.type.some((t) => S.plan.eten.includes(t)) ? 'Er is geen vrije plek meer in je plan' : 'Deze maaltijd staat uit in je plan'); return null; }
   zeg('Vast op ' + toon(plusDagen(S.plan.start, d), { weekday: 'long' }));
   clearTimeout(inPlan.t); inPlan.t = setTimeout(() => { if (K.totaal > K.budget) plan(); }, 1200);
+  return () => { clearTimeout(inPlan.t); if (S.plan?.start === start && S.plan.dagen === voor.length) S.plan.maaltijden = voor; };
 }
 
 let gezien = { plek: '', l: [] };
@@ -164,13 +204,18 @@ export function koopItem(it) {
     const [x] = S.plan.gekocht.splice(nr, 1);
     S.voorraad = trekAf($state.snapshot(S.voorraad), { [x.id]: x.n * b.pak }); S.plan.betaald = afrond(S.plan.betaald - x.kost);
   } else {
-    S.plan.gekocht.push({ ...it }); S.voorraad[it.id] = (S.voorraad[it.id] ?? 0) + it.n * b.pak; S.plan.betaald = afrond(S.plan.betaald + it.kost);
+    S.plan.gekocht.push({ ...it, dag: D.vandaag }); S.voorraad[it.id] = (S.voorraad[it.id] ?? 0) + it.n * b.pak; S.plan.betaald = afrond(S.plan.betaald + it.kost);
   }
 }
-export function gekookt(r, plek, aftrekken) {
-  if (aftrekken) S.voorraad = trekAf($state.snapshot(S.voorraad), r.ingredienten);
+/** Waar je was in de kookmodus, zodat je na een telefoontje of de terugknop kan verdergaan. */
+export const kookstand = { id: null, tijd: 0, n: 0, timers: {} };
+/** gebruikt = { product: hoeveel } om af te trekken, of null. */
+export function gekookt(r, plek, gebruikt) {
+  if (gebruikt) S.voorraad = trekAf($state.snapshot(S.voorraad), gebruikt);
+  // Niet via je plan gestart? Staat het vandaag in je plan, dan telt het toch als gekookt.
+  if (!plek && S.plan && !K.voorbij) { const d = verschil(S.plan.start, D.vandaag), t = d >= 0 && TYPES.find((x) => { const m = S.plan.maaltijden[d]?.[x]; return m?.r === r.id && !m.klaar; }); if (t) plek = { d, t }; }
   if (plek && S.plan?.maaltijden[plek.d]?.[plek.t]?.r === r.id) S.plan.maaltijden[plek.d][plek.t].klaar = true;
-  zeg(aftrekken ? 'Je voorraad is bijgewerkt' : 'Smakelijk');
+  zeg(gebruikt ? 'Je voorraad is bijgewerkt' : 'Smakelijk');
 }
 
 /* ---------- voorraadniveau: 1 bijna op, 2 half, 3 vol ---------- */

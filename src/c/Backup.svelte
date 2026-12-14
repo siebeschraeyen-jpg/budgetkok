@@ -12,7 +12,7 @@
     const f = e.currentTarget.files[0]; e.currentTarget.value = ''; gelezen = null; fout = ''; if (!f) return;
     try { gelezen = leesBackup(await f.text(), { producten, recepten, winkels: factoren }); } catch (x) { fout = x.message; }
   }
-  function zetTerug() { Object.assign(S, gelezen.staat); sluit(); zeg('Back-up teruggezet'); }
+  function zetTerug() { Object.assign(S, { promos: [], tickets: [], maanden: {} }, gelezen.staat); sluit(); zeg('Back-up teruggezet'); }
   let datum = $derived(gelezen && !isNaN(new Date(gelezen.gemaakt)) ? new Date(gelezen.gemaakt).toLocaleDateString('nl-BE', { day: 'numeric', month: 'long', year: 'numeric' }) : 'onbekende datum');
 </script>
 <p class="mut">Je gegevens staan enkel op dit toestel. Maak af en toe een back-up, zeker voor je van gsm wisselt.</p>

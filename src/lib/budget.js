@@ -12,3 +12,8 @@ export function budgetVoorPeriode({ bedrag, modus, dagen, start }) {
 /** Laatste drie verschillende bedragen, het nieuwste eerst. */
 export const onthoudBedrag = (lijst, bedrag, modus) =>
   [{ bedrag, modus }, ...lijst.filter((x) => x.bedrag !== bedrag || x.modus !== modus)].slice(0, 3);
+
+/** Wat je typt: enkel cijfers en één komma, hoogstens 2 cijfers erna. */
+export const cijfers = (t) => t.replace('.', ',').replace(/[^\d,]/g, '').replace(/(,.*),/g, '$1').replace(/(,\d\d).+/, '$1');
+export const leesBedrag = (t) => { const x = parseFloat(String(t).replace(',', '.')); return x > 0 ? afrond(x) : null; };
+export const schrijfBedrag = (x) => (x ? (x % 1 ? x.toFixed(2) : String(x)).replace('.', ',') : '');

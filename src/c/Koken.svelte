@@ -9,6 +9,9 @@
     .filter(({ recept: r }) => (!type || r.type.includes(type)) && (!veg || isVeggie(r, producten)) && (!tijd || r.minuten <= tijd) && (!toestel || r.toestellen.some((o) => o.includes(toestel)))));
   let nu = $derived(lijst.filter((x) => x.groep === 'nu')), bijna = $derived(lijst.filter((x) => x.groep === 'bijna')), rest = $derived(lijst.filter((x) => x.groep === 'rest'));
   let keuzes = $derived(S.toestellen.filter((t) => !['wok', 'steelpan'].includes(t)));
+  // In de swipemodus geen recepten die al in je plan staan of klaarstaan voor het volgende.
+  let alGekozen = $derived(new Set([...S.wacht, ...(S.plan?.maaltijden ?? []).slice(K.vanaf).flatMap((d) => Object.values(d).filter((m) => m.vast).map((m) => m.r))]));
+  let kaarten = $derived(lijst.filter((x) => !alGekozen.has(x.recept.id)));
   const wisF = () => { type = ''; veg = false; tijd = 0; goedkoopst = false; toestel = ''; };
 </script>
 {#snippet rij(x)}
@@ -16,7 +19,7 @@
     <span class="grow"><h3>{x.recept.naam}</h3><span class="mis">Mis nog <b>{x.mist.slice(0, 4).map((m) => producten[m.id].naam.toLowerCase()).join(', ')}</b>{x.mist.length > 4 ? ` en ${x.mist.length - 4} meer` : ''}</span><span class="bs"><span class="badge">{eur(x.kost)}</span><span class="badge">{x.recept.minuten} min</span></span></span></button>
 {/snippet}
 <div class="scr">
-  <div class="top"><h1>Wat kan ik nu maken?</h1><button class="btn cit s" disabled={!lijst.length} onclick={() => open('swipe', { kaarten: lijst })}>Swipe</button></div>
+  <div class="top"><h1>Wat kan ik nu maken?</h1><button class="btn cit s" disabled={!kaarten.length} onclick={() => open('swipe', { kaarten })}>Swipe</button></div>
   <div class="hs">
     {#each Object.entries(MAAL) as [k, n]}<button class="chip" aria-pressed={type === k} onclick={() => (type = type === k ? '' : k)}>{n}</button>{/each}
     <button class="chip" aria-pressed={veg} onclick={() => (veg = !veg)}>Veggie</button>

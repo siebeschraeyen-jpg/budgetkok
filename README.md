@@ -2,7 +2,7 @@
 
 Persoonlijke maaltijdplanner voor op je gsm. Je tikt aan wat je in huis hebt, vult zelf een budget in en krijgt een plan met ontbijt, middag- en avondeten, plus een boodschappenlijst.
 
-**Status: fase 3.** De app is installeerbaar op je gsm, werkt zonder internet en rekent met promo's die je zelf ingeeft. Maandbudgetten en kastickets komen in fase 4.
+**Status: fase 4, alle geplande fases zijn gebouwd.** De app is installeerbaar op je gsm, werkt zonder internet, rekent met promo's die je zelf ingeeft en houdt je maandbudget en kastickets bij.
 
 ## Starten
 
@@ -54,6 +54,23 @@ Ga naar Mijn keuken > Promo's. Open de folder van je winkel, tik op "Promo toevo
 - **Winkelkeuze:** de app vergelijkt plannen met en zonder de promowinkels en houdt het beste. Een promo in een duurdere winkel wordt dus niet altijd gebruikt.
 
 **Waarom niet automatisch?** Uit het bronnenonderzoek van december 2026 bleek dat geen enkele winkel duidelijk toelaat dat een app promo's automatisch ophaalt en opnieuw publiceert. Sommige verbieden het uitdrukkelijk. Er is dus geen scraper: de app opent enkel de officiële folderpagina. Die adressen staan in `src/lib/teksten.js`.
+
+## Maandbudget en kastickets
+
+Ga naar Mijn keuken > Maandbudget. Je kiest per maand zelf een bedrag en kan het altijd aanpassen, ook halverwege of al voor de volgende maand.
+
+- **Kasticket:** na het afvinken verschijnt in je lijst "Klaar met winkelen?". Geef daar het echte bedrag in. Het kan ook vanuit Maandbudget.
+- **Echt uitgegeven** telt enkel je kastickets op. **Nog gepland** is wat je volgens je plan deze maand nog uitgeeft, plus wat je afvinkte maar waarvan je nog geen ticket ingaf.
+- **Geschat ticket:** begin je een nieuw plan zonder je ticket in te geven, dan bewaart de app de prijs uit je lijst als geschat ticket. Tik erop om het echte bedrag in te vullen.
+- **Voorstel bij een nieuw plan:** wat er van je maand over is, gedeeld door de dagen die nog komen, maal het aantal dagen van je plan. Je kan het altijd overschrijven. Zonder maandbudget stelt de app je laatste bedrag voor.
+- **Budget per maand in een plan:** dat bedrag wordt ook je maandbudget. Wijzig je later je maandbudget, dan herberekent de app dat plan. Vaste maaltijden blijven staan.
+- **Vorige maanden:** budget tegenover uitgegeven, met je gemiddelde over de maanden waarin je tickets ingaf.
+
+## Koken en swipen
+
+- **Kookmodus:** veeg of tik door de stappen. Timers lopen door als je naar een andere stap gaat en geven geluid en een trilling. Dat werkt enkel zolang de app open op je scherm staat. Sluit je de kookmodus, dan ga je binnen de 3 uur verder waar je was.
+- **Na het koken:** tik uit wat je niet gebruikte voor je de ingrediënten van je voorraad aftrekt.
+- **Swipen:** rechts is in je plan, links is nee, omhoog is nu koken. Met "Vorige kaart" maak je een keuze ongedaan.
 
 ## Hoe de app rekent
 

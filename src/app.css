@@ -220,6 +220,24 @@ position:relative;width:100%;height:100dvh;background:var(--bg);color:var(--ink)
 .bk{display:grid;gap:10px;margin:18px 0}.bk input{position:absolute;opacity:0;width:1px;height:1px}.bk label{cursor:pointer}.bk label:focus-within{outline:3px solid var(--lnk)}
 .nieuwv{position:absolute;z-index:4;left:12px;right:12px;bottom:86px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--ink);color:var(--bg);border-radius:20px;padding:8px 8px 8px 18px;font-weight:600}
 @media(max-width:379px){.meal .hd svg{right:-62px}.meal .hd h3{font-size:21px}}
+/* maandbudget en kastickets */
+.mnav{display:flex;align-items:center;justify-content:space-between;margin:-6px -8px 8px}.mnav button:disabled{opacity:.25}
+.mk{background:var(--kob);color:#fff;border-radius:28px;padding:18px 20px}.mk :focus-visible{outline-color:var(--cit)}
+.mk.cit{background:var(--cit);color:var(--nacht)}.mk.cit .btn{background:var(--nacht);color:#fff}.mk.cit .chip{background:#ffffffa8}.mk.cit :focus-visible{outline-color:var(--nacht)}
+.mk .knoppen{margin-top:18px}.mk.cit .btn.glas,.bud .btn.glas{background:#0F14301f;color:var(--nacht)}
+.mk .bt .d{font-size:44px}.bew{min-height:48px;margin:-10px 0 -14px;text-decoration:underline;text-underline-offset:3px}
+.mk .meter{display:flex;gap:2px}.mk .meter i{flex:none;border-radius:0}.mk .meter i:first-child{border-radius:8px 0 0 8px}.mk .meter .g{background:repeating-linear-gradient(135deg,#E9F056 0 4px,#E9F05640 4px 8px)}
+.tel{margin:14px 4px 0;display:grid;gap:6px}.tel div{display:flex;justify-content:space-between}.tel dd{margin:0;font-weight:700}.rood{color:var(--rood)}
+.vl{display:inline-block;width:14px;height:14px;border-radius:4px;background:var(--pri);margin-right:10px;vertical-align:-2px}.vl.g{background:repeating-linear-gradient(135deg,var(--pri) 0 3px,var(--soft) 3px 6px)}
+.gem{margin-bottom:12px}.rt{text-align:right}.tk{display:grid;gap:12px;padding-bottom:20px}.tk>*{min-width:0}.tk h3{margin-top:10px}.tk .snel{margin-top:0}
+.tkk{background:var(--soft);border-radius:22px;padding:16px}.tkk .bs{margin-top:12px}
+/* kook- en swipemodus */
+.stapnr{font-weight:600;color:#DDE3FF}.tpil{min-height:48px;border-radius:24px;padding:0 16px;background:#ffffff2e;font-weight:700;font-variant-numeric:tabular-nums}.tpil.af{background:var(--cit);color:var(--nacht)}.tm{font-variant-numeric:tabular-nums}
+.cook .mid{touch-action:pan-y;overflow-y:auto;scrollbar-width:none}
+.ing{background:#ffffff1f;border-radius:18px}.ing summary{min-height:48px;display:flex;align-items:center;padding:0 16px;font-weight:700;cursor:pointer;list-style:none}.ing summary::-webkit-details-marker{display:none}
+.ing summary::after{content:"+";margin-left:auto;font-size:24px}.ing[open] summary::after{content:"−"}.ing ul{margin:0;padding:0 16px 14px;list-style:none;display:grid;gap:6px}.ing li{display:flex;justify-content:space-between;gap:12px}
+.afl{display:grid;gap:8px}.afl .kr{border-radius:16px;min-height:56px;color:var(--ink)}.afl [aria-checked=true] .ck{background:var(--cit);border-color:var(--cit)}.afl [aria-checked=true] .ck svg{stroke-dashoffset:0}.afl [aria-checked=false]{opacity:.65}
+.stamp.plan{background:var(--cit);color:#0F1430}.stamp.nee{left:auto;right:22px}.stamp.kook{background:#fff;color:#0F1430}
 /* promo's */
 .nw{display:inline-block;white-space:nowrap}.breed{width:100%}a.chip{color:inherit;text-decoration:none}a.chip>svg:last-child{width:16px;height:16px;color:var(--mut)}
 .itr>.kr{flex:1}.ib.klein{align-self:center;margin-right:6px;color:var(--mut)}.ib.klein svg{width:18px;height:18px}
@@ -227,3 +245,4 @@ position:relative;width:100%;height:100dvh;background:var(--bg);color:var(--ink)
 .stip{width:14px;height:14px;border-radius:50%}.kr.rond{border-radius:20px}.pin.ander{background:var(--card);border-radius:24px}.pin.ander input{width:3.4em}
 .foot>.pv{flex:1;display:grid;gap:10px}.pv .row .btn:last-child{flex:1}
 @media(prefers-reduced-motion:reduce){*,*::after{transition:none!important;animation:none!important}}
+.cook .mid{justify-content:safe center}.cook .mid>*{flex-shrink:0}.cook .einde{gap:14px}.cook .einde .klaarb{width:130px}.cook .einde p.big{font-size:26px}

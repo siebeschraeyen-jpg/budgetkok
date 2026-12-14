@@ -2,14 +2,16 @@
   import Icoon from './Icoon.svelte';
   import { VER } from '../lib/iconen.js';
   import { app, installeer } from '../lib/app.svelte.js';
-  import { S, K, producten, open } from '../lib/staat.svelte.js';
+  import { S, K, producten, eur, open, maandOverzicht } from '../lib/staat.svelte.js';
   let donker = $derived(S.thema === 'donker');
   let promos = $derived(S.promos.filter((p) => p.tot >= K.vandaag).length);
+  let md = $derived(maandOverzicht(K.vandaag.slice(0, 7)));
   const DAG = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'];
   let rijen = $derived([
     ['toestellen', 'microgolf', 'Toestellen', S.toestellen.length + ' aangeduid'],
     ['voorraad', 'koelkast', 'Voorraad', Object.keys(S.voorraad).length + ' dingen in huis'],
-    ['budget', 'euro', 'Budget', S.plan ? `€${String(S.plan.bedrag).replace('.', ',')} ${S.plan.modus === 'maand' ? 'per maand' : `voor ${S.plan.dagen} dagen`}` : 'Nog niet ingevuld'],
+    ['budget', 'euro', 'Budget van je plan', S.plan ? `€${String(S.plan.bedrag).replace('.', ',')} ${S.plan.modus === 'maand' ? 'per maand' : `voor ${S.plan.dagen} dagen`}` : 'Nog niet ingevuld'],
+    ['maand', 'ticket', 'Maandbudget', md.budget === null ? 'Budget, kastickets en vorige maanden' : `${eur(Math.abs(md.over))} ${md.over < 0 ? 'te veel uitgegeven' : `over, nog ${md.dagen} ${md.dagen > 1 ? 'dagen' : 'dag'}`}`],
     ['winkels', 'winkel', 'Winkels', S.winkels.join(', ')],
     ['promos', 'promo', 'Promo’s', promos ? `${promos} ingegeven` : 'Folders bekijken en ingeven'],
     ['prijzen', 'lijst', 'Prijzen', Object.keys(S.prijzen).length ? Object.keys(S.prijzen).length + ' aangepast' : 'Richtprijzen, pas ze aan waar nodig'],
