@@ -219,4 +219,11 @@ position:relative;width:100%;height:100dvh;background:var(--bg);color:var(--ink)
 .vol{min-height:60vh}
 .bk{display:grid;gap:10px;margin:18px 0}.bk input{position:absolute;opacity:0;width:1px;height:1px}.bk label{cursor:pointer}.bk label:focus-within{outline:3px solid var(--lnk)}
 .nieuwv{position:absolute;z-index:4;left:12px;right:12px;bottom:86px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--ink);color:var(--bg);border-radius:20px;padding:8px 8px 8px 18px;font-weight:600}
+@media(max-width:379px){.meal .hd svg{right:-62px}.meal .hd h3{font-size:21px}}
+/* promo's */
+.nw{display:inline-block;white-space:nowrap}.breed{width:100%}a.chip{color:inherit;text-decoration:none}a.chip>svg:last-child{width:16px;height:16px;color:var(--mut)}
+.itr>.kr{flex:1}.ib.klein{align-self:center;margin-right:6px;color:var(--mut)}.ib.klein svg{width:18px;height:18px}
+.pf{display:grid;gap:12px;padding-bottom:20px;min-height:60vh;align-content:start}.pf h3{margin-top:8px}.pf>*{min-width:0}.pf .bs{gap:8px}
+.stip{width:14px;height:14px;border-radius:50%}.kr.rond{border-radius:20px}.pin.ander{background:var(--card);border-radius:24px}.pin.ander input{width:3.4em}
+.foot>.pv{flex:1;display:grid;gap:10px}.pv .row .btn:last-child{flex:1}
 @media(prefers-reduced-motion:reduce){*,*::after{transition:none!important;animation:none!important}}

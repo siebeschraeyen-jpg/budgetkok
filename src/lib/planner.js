@@ -4,6 +4,7 @@
 // niet vastlopen. Alleen een plan binnen budget kan winnen; bestaat dat niet, dan tonen we het goedkoopste.
 import { past, isVeggie } from './koken.js';
 import { weekdag, plusDagen } from './datum.js';
+import { inkoop } from './promos.js';
 
 export const TYPES = ['ontbijt', 'middag', 'avond'];
 
@@ -19,8 +20,9 @@ const toeval = (a) => () => {
  * Hoeveel pakken van één product moet je kopen?
  * gebruik = [{ dag, hoeveel }] gesorteerd op dag. Je winkelt één keer per 7 dagen.
  * Restjes blijven bruikbaar zolang het product vers blijft.
+ * Met `rij` (uit de prijstabel) tellen promo's mee: een gratis extra pak gaat naar de restjes.
  */
-export function koop(product, gebruik, voorraad = 0) {
+export function koop(product, gebruik, voorraad = 0, rij = null) {
   let eigen = voorraad, rest = 0, totDag = -1, pakken = 0, uitVoorraad = 0, weg = 0;
   const weken = {};
   for (const { dag, hoeveel } of gebruik) {
@@ -29,14 +31,21 @@ export function koop(product, gebruik, voorraad = 0) {
     if (dag > totDag) { weg += rest; rest = 0; }
     const r = Math.min(rest, nodig); rest -= r; nodig -= r;
     if (nodig > 1e-6) {
-      const n = Math.ceil(nodig / product.pak - 1e-9), week = Math.floor(dag / 7);
-      pakken += n; weken[week] = (weken[week] ?? 0) + n;
+      const week = Math.floor(dag / 7), al = weken[week] ?? 0;
+      let n = Math.ceil(nodig / product.pak - 1e-9);
+      if (rij?.promos?.[week]) n = inkoop(rij, week, al + n).n - al;
+      pakken += n; weken[week] = al + n;
       rest += n * product.pak - nodig;
       totDag = week * 7 + Math.max(product.vers, 6);
     }
   }
   return { pakken, weken, uitVoorraad, over: rest, weg };
 }
+
+const kostVan = (k, rij) => {
+  if (!rij.promos) return k.pakken * rij.prijs;
+  let s = 0; for (const w in k.weken) s += inkoop(rij, w, k.weken[w]).kost; return s;
+};
 
 /** Alles wat je nog moet kopen voor de maaltijden vanaf `vanaf` die nog niet gekookt zijn. */
 export function bereken({ maaltijden, recepten, producten, prijzen, voorraad, vanaf = 0 }) {
@@ -48,15 +57,19 @@ export function bereken({ maaltijden, recepten, producten, prijzen, voorraad, va
       for (const [id, hoeveel] of Object.entries(recepten[m.r].ingredienten)) (gebruik[id] ??= []).push({ dag: d, hoeveel });
     }
   });
-  const items = []; let totaal = 0, eigenWaarde = 0; const eenheidskost = {};
+  const items = []; let totaal = 0, eigenWaarde = 0, promoWinst = 0; const eenheidskost = {};
   for (const id in gebruik) {
-    const p = producten[id], k = koop(p, gebruik[id], voorraad[id]), { prijs, winkel } = prijzen[id];
+    const p = producten[id], rij = prijzen[id], { prijs } = rij, k = koop(p, gebruik[id], voorraad[id], rij), kosten = kostVan(k, rij);
     const som = gebruik[id].reduce((s, g) => s + g.hoeveel, 0);
-    totaal += k.pakken * prijs; eigenWaarde += (k.uitVoorraad / p.pak) * prijs; eenheidskost[id] = (k.pakken * prijs) / som;
+    totaal += kosten; eigenWaarde += (k.uitVoorraad / p.pak) * prijs; eenheidskost[id] = kosten / som;
+    if (rij.promos) promoWinst += koop(p, gebruik[id], voorraad[id]).pakken * prijs - kosten; // tegenover de goedkoopste gewone prijs
     const weken = Object.entries(k.weken);
-    weken.forEach(([week, n], i) => items.push({ id, week: +week, n, kost: n * prijs, winkel, over: i === weken.length - 1 ? k.over : 0 }));
+    weken.forEach(([week, n], i) => {
+      const b = inkoop(rij, week, n);
+      items.push({ id, week: +week, n, kost: b.kost, winkel: b.winkel, over: i === weken.length - 1 ? k.over : 0, ...(b.promo && { promo: b.promo }) });
+    });
   }
-  return { items, totaal: Math.round(totaal * 100) / 100, eigenWaarde, eenheidskost };
+  return { items, totaal: Math.round(totaal * 100) / 100, eigenWaarde, promoWinst: Math.max(0, promoWinst), eenheidskost };
 }
 
 export const maaltijdKost = (recept, eenheidskost) =>
@@ -105,11 +118,11 @@ export function maakPlan(opt) {
     const oud = kost[id] ?? { e: 0, z: 0, d: 0 }, g = gebruik[id];
     let nieuw = { e: 0, z: 0, d: 0 };
     if (g?.length) {
-      const p = producten[id], k = koop(p, g, voorraad[id]), prijs = prijzen[id].prijs, pp = prijs / p.pak;
+      const p = producten[id], rij = prijzen[id], k = koop(p, g, voorraad[id], rij), e = kostVan(k, rij), pp = (k.pakken ? e / k.pakken : rij.prijs) / p.pak;
       const bederft = p.vers < 21;
       let teLaat = 0;
       if (p.vers < 6) for (const x of g) if (x.dag % 7 >= p.vers) teLaat++;
-      nieuw = { e: k.pakken * prijs, z: -0.7 * k.uitVoorraad * pp + (bederft ? 0.5 : 0.08) * (k.over + k.weg) * pp + 1.2 * teLaat,
+      nieuw = { e, z: -0.7 * k.uitVoorraad * pp + (bederft ? 0.5 : 0.08) * (k.over + k.weg) * pp + 1.2 * teLaat,
         d: (g.reduce((s, x) => s + x.hoeveel, 0) - k.uitVoorraad) * pp };
     }
     kost[id] = nieuw; totaal += nieuw.e - oud.e; zacht += nieuw.z - oud.z; deel += nieuw.d - oud.d;
@@ -161,7 +174,7 @@ export function maakPlan(opt) {
   let beste = null, goedkoopste = null;
   const noteer = (s) => {
     if (totaal <= budget + 0.001 && (!beste || s < beste.s - 1e-9)) beste = { s, k: [...keuzes] };
-    if (!goedkoopste || totaal < goedkoopste.e - 1e-9) goedkoopste = { e: totaal, k: [...keuzes] };
+    if (!goedkoopste || totaal < goedkoopste.e - 1e-9) goedkoopste = { e: totaal, s: Infinity, k: [...keuzes] };
   };
   const koel = (stappen, zuinig) => {
     let nu = score(zuinig); const heet = zuinig ? 1.2 : 3, koud = 0.03;
@@ -186,7 +199,7 @@ export function maakPlan(opt) {
   vakken.forEach((v, i) => { maaltijden[v.d][v.t] = v.blijft ? { ...v.m } : { r: eind.k[i] }; });
   const som = bereken({ maaltijden, recepten, producten, prijzen, voorraad, vanaf });
   const tekort = Math.max(0, Math.round((som.totaal + betaald - opt.budget) * 100) / 100);
-  return { maaltijden, totaal: som.totaal, haalbaar: tekort === 0, tekort, leeg };
+  return { maaltijden, totaal: som.totaal, haalbaar: tekort === 0, tekort, leeg, score: eind?.s ?? Infinity };
 }
 
 /** Alternatieven voor één maaltijd, het goedkoopste plan eerst. */

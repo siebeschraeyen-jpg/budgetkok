@@ -2,7 +2,7 @@
 
 Persoonlijke maaltijdplanner voor op je gsm. Je tikt aan wat je in huis hebt, vult zelf een budget in en krijgt een plan met ontbijt, middag- en avondeten, plus een boodschappenlijst.
 
-**Status: fase 2.** De app werkt met richtprijzen, is installeerbaar op je gsm en werkt zonder internet. Automatische promo's komen in fase 3, maandbudgetten en kastickets in fase 4.
+**Status: fase 3.** De app is installeerbaar op je gsm, werkt zonder internet en rekent met promo's die je zelf ingeeft. Maandbudgetten en kastickets komen in fase 4.
 
 ## Starten
 
@@ -43,6 +43,17 @@ De repo en de website zijn openbaar. Je voorraad, budget en plannen staan daar n
 ## Back-up
 
 Mijn keuken > Back-up bewaart alles in één bestand bij je downloads. Zet je het terug, dan vervangt het alles wat in de app staat. Maak een back-up voor je van gsm wisselt of de browsergegevens wist. Zet het bestand niet in de openbare repo.
+
+## Promo's
+
+Ga naar Mijn keuken > Promo's. Open de folder van je winkel, tik op "Promo toevoegen" en geef in wat je echt wilt kopen: winkel, product, soort promo en einddatum.
+
+- **Soorten:** nieuwe prijs, % korting (ook "vanaf 2 stuks"), 1+1 gratis, 2+1 gratis en 2e aan -50%.
+- **Echte prijs:** één pak bij "2e aan -50%" kost gewoon de volle prijs. De app rekent met het aantal pakken dat je echt koopt. Een extra pak koop je enkel als je er niet meer voor betaalt.
+- **Geldigheid:** een promo telt enkel als hij geldt op de dag dat je winkelt: de startdag van je plan, en daarna elke 7 dagen. Is die dag voorbij, dan telt vandaag. Verlopen promo's verdwijnen vanzelf.
+- **Winkelkeuze:** de app vergelijkt plannen met en zonder de promowinkels en houdt het beste. Een promo in een duurdere winkel wordt dus niet altijd gebruikt.
+
+**Waarom niet automatisch?** Uit het bronnenonderzoek van december 2026 bleek dat geen enkele winkel duidelijk toelaat dat een app promo's automatisch ophaalt en opnieuw publiceert. Sommige verbieden het uitdrukkelijk. Er is dus geen scraper: de app opent enkel de officiële folderpagina. Die adressen staan in `src/lib/teksten.js`.
 
 ## Hoe de app rekent
 

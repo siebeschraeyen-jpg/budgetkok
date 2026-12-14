@@ -5,6 +5,7 @@ import { vandaag, verschil, toon, plusDagen } from './datum.js';
 import { afrond, budgetVoorPeriode, onthoudBedrag } from './budget.js';
 import { prijsBij, prijstabel, kiesWinkels } from './prijzen.js';
 import { trekAf } from './koken.js';
+import { geldig } from './promos.js';
 import { bereken, alternatieven, verplaats, TYPES } from './planner.js';
 
 export const producten = Object.fromEntries(basis.producten.map((p) => [p.id, p]));
@@ -20,11 +21,11 @@ export const S = $state({
   toestellen: [], voorraad: {}, winkels: [], maxWinkels: 2,
   budget: { bedrag: null, modus: 'periode', dagen: 7, eten: [...TYPES] }, snel: [],
   niet: [], maxtijd: 30, mealprep: false, vegdagen: [],
-  prijzen: {}, plan: null, wacht: [],
+  prijzen: {}, promos: [], plan: null, wacht: [],
 });
 
 export async function laad() {
-  try { const oud = await opslag.lees(); if (oud) Object.assign(S, oud); } catch (e) { console.warn('Opslag niet beschikbaar', e); }
+  try { const oud = await opslag.lees(); if (oud) Object.assign(S, oud); S.promos = S.promos.filter((p) => p.tot >= vandaag()); } catch (e) { console.warn('Opslag niet beschikbaar', e); }
   let wacht, eerste = true;
   const schrijf = () => opslag.bewaar($state.snapshot(S)).catch(() => zeg('Bewaren lukt niet op dit toestel'));
   $effect.root(() => {
@@ -55,11 +56,18 @@ const actieveWinkels = $derived.by(() => {
   const uitPlan = S.plan?.winkels.filter((x) => w.includes(x));
   return uitPlan?.length ? uitPlan : kiesWinkels(alles, producten, w, S.maxWinkels, prijs);
 });
-const tabel = $derived(prijstabel(producten, actieveWinkels, prijs));
+/** Op welke dag doe je boodschappen? Eén keer per 7 dagen, en nooit in het verleden. */
+const winkeldagen = (p, nu) => {
+  const uit = { nu }; if (!p) return { nu, 0: nu };
+  for (let w = 0; w * 7 < p.dagen; w++) { const d = plusDagen(p.start, w * 7); uit[w] = d > nu ? d : nu; }
+  return uit;
+};
+const dagen = $derived(winkeldagen(S.plan, D.vandaag));
+const tabel = $derived(prijstabel(producten, actieveWinkels, prijs, { promos: S.promos, dagen }));
 const vanaf = $derived(S.plan ? Math.max(0, verschil(S.plan.start, D.vandaag)) : 0);
 const som = $derived(S.plan ? bereken({ maaltijden: S.plan.maaltijden, recepten, producten, prijzen: tabel, voorraad: S.voorraad, vanaf }) : null);
 export const K = {
-  get prijzen() { return tabel; }, get som() { return som; }, get vanaf() { return vanaf; }, get vandaag() { return D.vandaag; },
+  get prijzen() { return tabel; }, get dagen() { return dagen; }, get som() { return som; }, get vanaf() { return vanaf; }, get vandaag() { return D.vandaag; },
   get budget() { return S.plan ? budgetVoorPeriode(S.plan) : 0; },
   get totaal() { return S.plan ? afrond(som.totaal + S.plan.betaald) : 0; },
   get voorbij() { return !!S.plan && vanaf >= S.plan.dagen; },
@@ -100,13 +108,20 @@ export async function plan({ nieuw = false, vorm = null } = {}) {
     if (vorm) Object.assign(basisPlan, { bedrag: vorm.bedrag, modus: vorm.modus, dagen: vorm.dagen, eten: TYPES.filter((t) => vorm.eten.includes(t)) });
     basisPlan.maaltijden = Array.from({ length: basisPlan.dagen }, (_, d) => Object.fromEntries(Object.entries(basisPlan.maaltijden[d] ?? {}).filter(([t]) => basisPlan.eten.includes(t))));
     const gezet = []; if (nieuw || !p) for (const r of S.wacht) if (zetVast(basisPlan, r, Math.max(0, verschil(basisPlan.start, D.vandaag))) >= 0) gezet.push(r);
-    const w = $state.snapshot(S.winkels), eerst = prijstabel(producten, kiesWinkels(alles, producten, w, S.maxWinkels, prijs), prijs);
-    const uit = await reken(opties(basisPlan, eerst));
+    const w = $state.snapshot(S.winkels), promo = { promos: $state.snapshot(S.promos), dagen: winkeldagen(basisPlan, D.vandaag) };
+    // Promo's kunnen een andere winkel interessant maken. Daarom rekenen we ook plannen uit mét die winkels en houden we het beste.
+    const basisSet = kiesWinkels(alles, producten, w, S.maxWinkels, prijs, promo), sets = [basisSet], telling = {};
+    for (const p of promo.promos) if (w.includes(p.winkel) && !basisSet.includes(p.winkel) && Object.values(promo.dagen).some((d) => geldig(p, d))) telling[p.winkel] = (telling[p.winkel] ?? 0) + 1;
+    for (const x of Object.keys(telling).sort((a, b) => telling[b] - telling[a]).slice(0, 3)) sets.push(kiesWinkels(alles, producten, w, S.maxWinkels, prijs, { ...promo, moet: x }));
+    const zaad = (Math.random() * 1e9) | 0, tabelVoor = (set) => prijstabel(producten, set, prijs, promo);
+    const kandidaten = await Promise.all(sets.map((set) => reken({ ...opties(basisPlan, tabelVoor(set)), zaad })));
+    const n = kandidaten.reduce((b, k, i) => (k.tekort - kandidaten[b].tekort || k.score - kandidaten[b].score) < 0 ? i : b, 0), uit = kandidaten[n];
     // Nu we de lijst kennen: welke winkels zijn voor precies deze producten het goedkoopst?
-    const kijk = (t) => bereken({ maaltijden: uit.maaltijden, recepten, producten, prijzen: t, voorraad: S.voorraad, vanaf: Math.max(0, verschil(basisPlan.start, D.vandaag)) });
-    const aantallen = {}; for (const i of kijk(eerst).items) aantallen[i.id] = (aantallen[i.id] ?? 0) + i.n;
-    const winkels = kiesWinkels(aantallen, producten, w, S.maxWinkels, prijs);
-    S.plan = { ...basisPlan, maaltijden: uit.maaltijden, winkels, bespaard: kijk(prijstabel(producten, winkels, prijs)).eigenWaarde };
+    const kijk = (set) => bereken({ maaltijden: uit.maaltijden, recepten, producten, prijzen: tabelVoor(set), voorraad: S.voorraad, vanaf: Math.max(0, verschil(basisPlan.start, D.vandaag)) });
+    const aantallen = {}; for (const i of kijk(sets[n]).items) (aantallen[i.id] ??= {})[i.week] = i.n;
+    let winkels = kiesWinkels(aantallen, producten, w, S.maxWinkels, prijs, promo), som = kijk(winkels);
+    const eerste = kijk(sets[n]); if (eerste.totaal < som.totaal) { winkels = sets[n]; som = eerste; }
+    S.plan = { ...basisPlan, maaltijden: uit.maaltijden, winkels, bespaard: som.eigenWaarde, promoWinst: som.promoWinst };
     S.wacht = S.wacht.filter((r) => !gezet.includes(r));
     if (vorm) { Object.assign(S.budget, { bedrag: vorm.bedrag, modus: vorm.modus, dagen: vorm.dagen, eten: [...vorm.eten] }); S.snel = onthoudBedrag($state.snapshot(S.snel), vorm.bedrag, vorm.modus); }
     if (nieuw || ui.dag >= S.plan.dagen) ui.dag = Math.min(vanaf, S.plan.dagen - 1);

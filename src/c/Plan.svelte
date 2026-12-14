@@ -1,6 +1,6 @@
 <script>
   import { bord, veld } from '../lib/bord.js';
-  import { S, K, ui, recepten, producten, eur, eurKort, open, wissel, naarDag, zeg } from '../lib/staat.svelte.js';
+  import { S, K, ui, recepten, producten, eur, eurKort, open, plan, wissel, naarDag, zeg } from '../lib/staat.svelte.js';
   import { maaltijdKost } from '../lib/planner.js';
   import { MAAL } from '../lib/teksten.js';
   import { plusDagen, toon } from '../lib/datum.js';
@@ -28,15 +28,17 @@
         <span class="meter" class:over><i style="width:{Math.min(100, (K.totaal / (K.budget || 1)) * 100)}%"></i></span>
       </button>
       <p class="sm">{eur(K.totaal / p.dagen)} per dag, {eur(K.totaal / aantal)} per maaltijd</p>
-      <p class="sm win">{p.bespaard > 0.005 ? `${eur(p.bespaard)} bespaard met je eigen voorraad` : 'Alles wordt nieuw gekocht'}</p>
+      <p class="sm win">{p.bespaard > 0.005 ? `${eur(p.bespaard)} bespaard met je eigen voorraad` : p.promoWinst > 0.005 ? '' : 'Alles wordt nieuw gekocht'}</p>
+      {#if p.promoWinst > 0.005}<p class="sm win">{eur(p.promoWinst)} bespaard met promo’s</p>
+      {:else if S.promos.some((x) => x.van <= K.vandaag && x.tot >= K.vandaag)}<p class="sm">Geen promo gebruikt: zonder komt je plan beter uit</p>{/if}
     </div>
     <div class="hs days" bind:this={strook}>
       {#each p.maaltijden as _, i}<button class="day" class:oud={i < K.vanaf} class:doel={sleep?.doel === i} data-dag={i} aria-pressed={ui.dag === i} use:inBeeld={ui.dag === i} onclick={() => (ui.dag = i)}>{datum(i, { weekday: 'short' })}<b>{datum(i, { day: 'numeric' })}</b></button>{/each}
     </div>
     <div class="stack mt">
       {#if K.voorbij}<div class="warn"><h3>Dit plan is voorbij</h3><p class="sm">Maak een nieuw plan met wat je nu nog in huis hebt.</p><button class="btn s" onclick={() => open('budget', { nieuw: true })}>Nieuw plan</button></div>
-      {:else if over}<div class="warn"><h3>Je komt {eur(goedkoopst)} tekort</h3><p class="sm">Goedkoper dan {eur(K.totaal)} lukt niet met deze toestellen, winkels en vaste maaltijden. Dit helpt:</p>
-        <div class="bs"><button class="btn s ghost" onclick={() => open('budget')}>Minder maaltijden of meer budget</button>{#if !S.mealprep}<button class="btn s ghost" onclick={() => open('voorkeur')}>Meal-prep aanzetten</button>{/if}<button class="btn s ghost" onclick={() => open('winkels')}>Andere winkels</button></div></div>{/if}
+      {:else if over}<div class="warn"><h3>Je komt {eur(goedkoopst)} tekort</h3><p class="sm">Met deze toestellen, winkels, prijzen en vaste maaltijden kost je plan {eur(K.totaal)}. Dit helpt:</p>
+        <div class="bs"><button class="btn s ghost" disabled={ui.bezig} onclick={() => plan()}>Zoek een goedkoper plan</button><button class="btn s ghost" onclick={() => open('budget')}>Minder maaltijden of meer budget</button>{#if !S.mealprep}<button class="btn s ghost" onclick={() => open('voorkeur')}>Meal-prep aanzetten</button>{/if}<button class="btn s ghost" onclick={() => open('winkels')}>Andere winkels</button></div></div>{/if}
       {#each p.eten as t (t)}
         {@const m = dag[t]}
         {#if !m}<div class="warn"><h3>Geen {MAAL[t].toLowerCase()} gevonden</h3><p class="sm">Duid meer toestellen of een langere kooktijd aan in Mijn keuken.</p></div>
@@ -53,7 +55,7 @@
           </article>
         {/if}
       {/each}
-      {#if !K.voorbij}<button class="btn ghost" onclick={() => open('budget', { nieuw: true })}>Nieuw plan</button>{/if}
+      {#if !K.voorbij}<button class="btn ghost" onclick={() => open('promos')}>Promo’s ingeven</button><button class="btn ghost" onclick={() => open('budget', { nieuw: true })}>Nieuw plan</button>{/if}
     </div>
     <div class="ruimte"></div>
   {/if}

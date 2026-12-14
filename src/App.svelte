@@ -17,15 +17,18 @@
   import Winkels from './c/Winkels.svelte';
   import Voorkeur from './c/Voorkeur.svelte';
   import Backup from './c/Backup.svelte';
+  import Promos from './c/Promos.svelte';
+  import Promo from './c/Promo.svelte';
   import { app, vernieuw } from './lib/app.svelte.js';
   import { S, K, ui, plan, sluit, zeg } from './lib/staat.svelte.js';
 
   if (!S.thema) S.thema = matchMedia('(prefers-color-scheme: dark)').matches ? 'donker' : 'licht';
   const TABS = [['koken', 'wok', 'Koken', Koken], ['plan', 'kalender', 'Plan', Plan], ['lijst', 'lijst', 'Lijst', Lijst], ['keuken', 'koelkast', 'Mijn keuken', Keuken]];
-  const VELLEN = { toestellen: ['Toestellen', Toestellen], voorraad: ['Voorraad', Voorraad], winkels: ['Winkels', Winkels], voorkeur: ['Voorkeuren', Voorkeur], niet: ['Lust ik niet', Voorraad], backup: ['Back-up', Backup] };
+  const VELLEN = { toestellen: ['Toestellen', Toestellen], voorraad: ['Voorraad', Voorraad], winkels: ['Winkels', Winkels], voorkeur: ['Voorkeuren', Voorkeur], niet: ['Lust ik niet', Voorraad], backup: ['Back-up', Backup], promos: ['Promo’s', Promos] };
+  const telt = (k) => k in VELLEN || k === 'promo'; // deze vellen kunnen je plan veranderen
   let Tab = $derived(TABS.find((t) => t[0] === ui.tab)[3]), L = $derived(ui.laag);
   let vorm = $state(null), voor = '';
-  const eisen = () => JSON.stringify([S.toestellen, S.voorraad, S.winkels, S.maxWinkels, S.maxtijd, S.vegdagen, S.mealprep, S.niet]);
+  const eisen = () => JSON.stringify([S.toestellen, S.voorraad, S.winkels, S.maxWinkels, S.maxtijd, S.vegdagen, S.mealprep, S.niet, S.promos]);
   // Bij openen van het budget: voorstel klaarzetten. Bij sluiten van een instelling: plan bijwerken als er iets veranderde.
   let vorig = null;
   $effect(() => {
@@ -35,8 +38,8 @@
       const b = L.nieuw || !S.plan ? { ...$state.snapshot(S.budget), start: K.vandaag } : $state.snapshot(S.plan);
       vorm = { bedrag: b.bedrag, modus: b.modus, dagen: b.dagen, start: b.start, eten: [...b.eten] };
     }
-    if (nu in VELLEN) voor = eisen();
-    if (was in VELLEN && was !== 'backup' && !nu && S.klaar && S.plan && !K.voorbij && voor !== eisen()) plan().then((ok) => ok && zeg('Je plan is bijgewerkt'));
+    if (telt(nu) && !telt(was)) voor = eisen();
+    if (telt(was) && was !== 'backup' && !nu && S.klaar && S.plan && !K.voorbij && voor !== eisen()) plan().then((ok) => ok && zeg('Je plan is bijgewerkt'));
   });
   async function bevestig() {
     const nieuw = !!L.nieuw || !S.plan;
@@ -56,6 +59,7 @@
       {:else if L.soort === 'kook'}{#key L.id}<Kook id={L.id} plek={L.plek} />{/key}
       {:else if L.soort === 'swipe'}<Swipe kaarten={L.kaarten} />
       {:else if L.soort === 'prijs'}<Prijs id={L.id} />
+      {:else if L.soort === 'promo'}<Promo promo={L.promo} product={L.product} />
       {:else if L.soort === 'prijzen'}<Prijzen />
       {:else if L.soort === 'budget' && vorm}
         <Vel titel="Hoeveel wil je uitgeven?" k="bud"><div class="pad"><Budget bind:vorm metStart={!!L.nieuw} /></div>

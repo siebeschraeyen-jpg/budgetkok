@@ -1,4 +1,6 @@
 // Back-up als JSON-bestand: maken, en bij het terugzetten streng controleren.
+import { promoOk } from './promos.js';
+
 const MERK = 'budgetkok-backup';
 
 export const maakBackup = (staat, nu = new Date()) => JSON.stringify({ soort: MERK, versie: 1, gemaakt: nu.toISOString(), staat }, null, 1);
@@ -36,11 +38,12 @@ export function leesBackup(tekst, { producten, recepten, winkels }) {
       const goed = Object.entries(per).filter(([w, x]) => win(w) && getal(x) && x > 0); if (goed.length) uit.prijzen[i] = Object.fromEntries(goed);
     }
   }
+  if (Array.isArray(s.promos)) uit.promos = s.promos.filter((x) => promoOk(x) && prod(x.product) && win(x.winkel));
   const p = s.plan;
   const planOk = obj(p) && datum(p.start) && dagen(p.dagen) && getal(p.bedrag) && modus(p.modus) && lijst(p.eten, maal) && getal(p.betaald) &&
     lijst(p.winkels, win) && Array.isArray(p.maaltijden) && p.maaltijden.length === p.dagen &&
     p.maaltijden.every((d) => obj(d) && Object.entries(d).every(([t, m]) => maal(t) && obj(m) && rec(m.r))) &&
-    lijst(p.gekocht, (g) => obj(g) && prod(g.id) && getal(g.n) && getal(g.kost) && getal(g.week) && win(g.winkel) && typeof g.sleutel === 'string');
+    lijst(p.gekocht, (g) => obj(g) && prod(g.id) && getal(g.n) && getal(g.kost) && getal(g.week) && win(g.winkel) && typeof g.sleutel === 'string' && (g.promo === undefined || promoOk(g.promo)));
   uit.plan = planOk ? p : null;
   if (uit.klaar && !uit.winkels?.length) uit.klaar = false;
   return { staat: uit, gemaakt: b.gemaakt, planWeg: !!p && !planOk };
