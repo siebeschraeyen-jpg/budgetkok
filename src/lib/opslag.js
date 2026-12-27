@@ -17,3 +17,8 @@ const doe = async (modus, werk) => {
 };
 export const lees = () => doe('readonly', (s) => s.get('staat'));
 export const bewaar = (x) => doe('readwrite', (s) => s.put(x, 'staat'));
+// Foto's van kastickets staan apart, onder hun eigen sleutel.
+export const leesBon = (id) => doe('readonly', (s) => s.get('bon-' + id));
+export const bewaarBon = (id, blob) => doe('readwrite', (s) => s.put(blob, 'bon-' + id));
+export const wisBon = (id) => doe('readwrite', (s) => s.delete('bon-' + id));
+export const wisAlles = () => doe('readwrite', (s) => s.clear());

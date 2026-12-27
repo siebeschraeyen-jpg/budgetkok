@@ -1,5 +1,5 @@
-import '@fontsource-variable/gabarito';
-import '@fontsource-variable/instrument-sans';
+import '@fontsource-variable/manrope';
+import '@fontsource-variable/inter';
 import './app.css';
 import { mount } from 'svelte';
 import App from './App.svelte';

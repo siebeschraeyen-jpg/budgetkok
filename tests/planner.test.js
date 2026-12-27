@@ -12,7 +12,7 @@ const producten = Object.fromEntries(basis.producten.map((p) => [p.id, p]));
 const recepten = Object.fromEntries(lees('recepten.json').recepten.map((r) => [r.id, r]));
 const prijs = (p, w) => prijsBij(p, w, basis.winkels);
 const prijzen = prijstabel(producten, ['Aldi', 'Lidl'], prijs);
-const opt = (x = {}) => ({ recepten, producten, prijzen, voorraad: {}, toestellen: ['kookplaat', 'microgolf'], dagen: 7, eten: TYPES, budget: 30, start: '2026-12-14', maxtijd: 45, ...x });
+const opt = (x = {}) => ({ recepten, producten, prijzen, voorraad: {}, toestellen: ['kookplaat', 'microgolf'], dagen: 7, eten: ['ontbijt', 'middag', 'avond'], budget: 30, start: '2026-12-14', maxtijd: 45, ...x });
 const alle = (plan) => plan.maaltijden.flatMap((d) => Object.values(d));
 
 test('budget wordt nooit overschreden (verschillende bedragen, dagen en toevalszaden)', () => {

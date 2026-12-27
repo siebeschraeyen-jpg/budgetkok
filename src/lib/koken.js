@@ -1,5 +1,4 @@
 // "Wat kan ik nu maken?": welke recepten passen bij mijn toestellen en voorraad?
-import { inkoop } from './promos.js';
 const POTTEN = ['wok', 'steelpan'];
 
 /**
@@ -27,7 +26,7 @@ export function ontbreekt(recept, voorraad, producten, prijzen) {
   const uit = [];
   for (const [id, hoeveel] of Object.entries(recept.ingredienten)) {
     const tekort = hoeveel - (voorraad[id] ?? 0);
-    if (tekort > 1e-6) { const n = Math.ceil(tekort / producten[id].pak - 1e-9); uit.push({ id, n, kost: inkoop(prijzen[id], 'nu', n).kost }); }
+    if (tekort > 1e-6) { const n = Math.ceil(tekort / producten[id].pak - 1e-9); uit.push({ id, n, kost: n * prijzen[id].prijs }); }
   }
   return uit;
 }

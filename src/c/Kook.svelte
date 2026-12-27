@@ -1,14 +1,15 @@
 <script>
   import Icoon from './Icoon.svelte';
   import { X, V } from '../lib/iconen.js';
-  import { bord } from '../lib/bord.js';
-  import { S, recepten, producten, hoeveel, sluit, gekookt, kookstand } from '../lib/staat.svelte.js';
+  import Foto from './Foto.svelte';
+  import { S, K, producten, hoeveel, sluit, gekookt, kookstand } from '../lib/staat.svelte.js';
+  import { inhoud } from '../lib/maaltijd.js';
   import { geluidKlaar, alarm } from '../lib/geluid.js';
   let { id, plek = null } = $props();
   // Was je dit recept de voorbije 3 uur al aan het koken, dan ga je verder waar je was.
   // svelte-ignore state_referenced_locally
   const verder = kookstand.id === id && Date.now() - kookstand.tijd < 108e5;
-  let r = $derived(recepten[id]), n = $state(verder ? kookstand.n : 0), timers = $state(verder ? kookstand.timers : {}), nu = $state(Date.now());
+  let m = $derived(plek ? S.plan?.maaltijden[plek.d]?.[plek.t] : null), r = $derived.by(() => { const b = K.recepten[id]; return m?.r === id ? { ...b, ingredienten: inhoud(b, m, S.personen) } : b; }), n = $state(verder ? kookstand.n : 0), timers = $state(verder ? kookstand.timers : {}), nu = $state(Date.now());
   let niet = $state([]); // ingrediënten die je niet gebruikte
   let stap = $derived(r.stappen[n]), gebruikt = $derived(Object.fromEntries(Object.entries(r.ingredienten).filter(([i]) => S.voorraad[i] && !niet.includes(i))));
   const tekst = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -50,10 +51,10 @@
     {#if stap}
       <p class="stapnr">Stap {n + 1} van {r.stappen.length}</p>
       <p class="big" aria-live="polite">{stap.tekst}</p>
-      {#if stap.timer}{@const t = timers[n]}<button class="btn cit tm" onclick={() => timer(n)}>{!t ? `Start timer, ${stap.timer} min` : !t.eind ? `${tekst(t.rest)} ga verder` : over(t) ? `${tekst(over(t))} pauzeer` : 'Tijd is om'}</button>{/if}
+      {#if stap.timer}{@const t = timers[n]}<button class="btn cit tm" class:loopt={t} onclick={() => timer(n)}>{!t ? `Start timer, ${stap.timer} min` : !t.eind ? `${tekst(t.rest)} ga verder` : over(t) ? `${tekst(over(t))} pauzeer` : 'Tijd is om'}</button>{/if}
       <details class="ing"><summary>Wat heb je nodig?</summary><ul>{#each Object.entries(r.ingredienten) as [i, h]}<li><span>{producten[i].naam}</span><b>{hoeveel(i, h)}</b></li>{/each}</ul></details>
     {:else}
-      <div class="klaarb">{@html bord(r, producten)}</div><p class="big">Smakelijk! Ingrediënten van je voorraad aftrekken?</p>
+      <div class="klaarb"><Foto {r} direct /></div><p class="big">Smakelijk! Ingrediënten van je voorraad aftrekken?</p>
       <p class="stapnr">Iets niet gebruikt? Tik het uit.</p>
       <div class="afl">{#each Object.entries(r.ingredienten) as [i, h]}{#if S.voorraad[i]}<button class="kr laag" role="checkbox" aria-checked={!niet.includes(i)} onclick={() => wisselNiet(i)}><Icoon n={producten[i].icoon} s="width:30px;height:30px" /><span class="grow">{producten[i].naam}</span><b>{hoeveel(i, h)}</b><span class="ck">{@html V}</span></button>{/if}{/each}</div>
     {/if}

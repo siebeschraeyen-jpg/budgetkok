@@ -1,8 +1,15 @@
-# BudgetKok
+# SmartPlate
 
-Persoonlijke maaltijdplanner voor op je gsm. Je tikt aan wat je in huis hebt, vult zelf een budget in en krijgt een plan met ontbijt, middag- en avondeten, plus een boodschappenlijst.
+Weekmenu's die passen bij je budget. Je kiest je winkel, het aantal personen en wat het mag kosten. Je krijgt een menu dat je zelf kan aanpassen, met het boodschappenlijstje erbij. Werkt op je gsm en op de computer, ook zonder internet.
 
-**Status: fase 4, alle geplande fases zijn gebouwd.** De app is installeerbaar op je gsm, werkt zonder internet, rekent met promo's die je zelf ingeeft en houdt je maandbudget en kastickets bij.
+## Hoe je een menu maakt
+
+1. **Winkel:** één of meerdere.
+2. **Voor wie:** personen, dagen, maaltijden en startdag.
+3. De eerste keer ook: wat je eet, je toestellen en wat je al in huis hebt.
+4. **Budget:** schuif of typ een bedrag. De app rekent vooraf uit wat een zuinig en een gevarieerd menu ongeveer kost.
+
+In je menu tik je op **Iets anders** (of op de drie puntjes) om uit andere gerechten te kiezen, het aantal personen te wijzigen, te verplaatsen of te kopiëren. Bij elk gerecht staat hoeveel je hele lijst duurder of goedkoper wordt. **Houden** zet een gerecht vast.
 
 ## Starten
 
@@ -29,7 +36,7 @@ Open daarna http://localhost:5173 in Chrome. Stoppen doe je met Ctrl+C. (We schr
 ## Op je gsm installeren
 
 1. Open het adres van de app (`https://<jouw-gebruikersnaam>.github.io/budgetkok/`) in Chrome op je Android.
-2. Ga naar Mijn keuken en tik op "Zet BudgetKok op je beginscherm". Zie je die knop niet, kies dan in het Chrome-menu "Toevoegen aan startscherm".
+2. Ga naar Instellingen en tik op "Zet SmartPlate op je beginscherm". Zie je die knop niet, kies dan in het Chrome-menu "Toevoegen aan startscherm".
 3. Open de app één keer met internet. Daarna werkt ze ook zonder.
 
 ## Een nieuwe versie online zetten
@@ -42,50 +49,50 @@ De repo en de website zijn openbaar. Je voorraad, budget en plannen staan daar n
 
 ## Back-up
 
-Mijn keuken > Back-up bewaart alles in één bestand bij je downloads. Zet je het terug, dan vervangt het alles wat in de app staat. Maak een back-up voor je van gsm wisselt of de browsergegevens wist. Zet het bestand niet in de openbare repo.
+Instellingen > Back-up bewaart alles in één bestand bij je downloads. Zet je het terug, dan vervangt het alles wat in de app staat. Maak een back-up voor je van gsm wisselt of de browsergegevens wist. Zet het bestand niet in de openbare repo.
 
-## Promo's
+## Geen promo's, wel richtprijzen
 
-Ga naar Mijn keuken > Promo's. Open de folder van je winkel, tik op "Promo toevoegen" en geef in wat je echt wilt kopen: winkel, product, soort promo en einddatum.
-
-- **Soorten:** nieuwe prijs, % korting (ook "vanaf 2 stuks"), 1+1 gratis, 2+1 gratis en 2e aan -50%.
-- **Echte prijs:** één pak bij "2e aan -50%" kost gewoon de volle prijs. De app rekent met het aantal pakken dat je echt koopt. Een extra pak koop je enkel als je er niet meer voor betaalt.
-- **Geldigheid:** een promo telt enkel als hij geldt op de dag dat je winkelt: de startdag van je plan, en daarna elke 7 dagen. Is die dag voorbij, dan telt vandaag. Verlopen promo's verdwijnen vanzelf.
-- **Winkelkeuze:** de app vergelijkt plannen met en zonder de promowinkels en houdt het beste. Een promo in een duurdere winkel wordt dus niet altijd gebruikt.
-
-**Waarom niet automatisch?** Uit het bronnenonderzoek van december 2026 bleek dat geen enkele winkel duidelijk toelaat dat een app promo's automatisch ophaalt en opnieuw publiceert. Sommige verbieden het uitdrukkelijk. Er is dus geen scraper: de app opent enkel de officiële folderpagina. Die adressen staan in `src/lib/teksten.js`.
+Uit het bronnenonderzoek van december 2026 bleek dat geen enkele winkel duidelijk toelaat dat een app prijzen of promo's automatisch ophaalt en opnieuw publiceert. Sommige verbieden het uitdrukkelijk. Daarom zijn promo's uit de app gehaald en rekent ze met richtprijzen. Verbeter je een prijs, dan gebruikt de app voortaan die van jou.
 
 ## Maandbudget en kastickets
 
-Ga naar Mijn keuken > Maandbudget. Je kiest per maand zelf een bedrag en kan het altijd aanpassen, ook halverwege of al voor de volgende maand.
+Ga naar Budget. Je kiest per maand zelf een bedrag en kan het altijd aanpassen, ook halverwege of al voor de volgende maand.
 
-- **Kasticket:** na het afvinken verschijnt in je lijst "Klaar met winkelen?". Geef daar het echte bedrag in. Het kan ook vanuit Maandbudget.
-- **Echt uitgegeven** telt enkel je kastickets op. **Nog gepland** is wat je volgens je plan deze maand nog uitgeeft, plus wat je afvinkte maar waarvan je nog geen ticket ingaf.
-- **Geschat ticket:** begin je een nieuw plan zonder je ticket in te geven, dan bewaart de app de prijs uit je lijst als geschat ticket. Tik erop om het echte bedrag in te vullen.
-- **Voorstel bij een nieuw plan:** wat er van je maand over is, gedeeld door de dagen die nog komen, maal het aantal dagen van je plan. Je kan het altijd overschrijven. Zonder maandbudget stelt de app je laatste bedrag voor.
-- **Budget per maand in een plan:** dat bedrag wordt ook je maandbudget. Wijzig je later je maandbudget, dan herberekent de app dat plan. Vaste maaltijden blijven staan.
+- **Kasticket:** na het afvinken verschijnt in je lijst "Klaar met winkelen?". Geef daar het echte bedrag in. Het kan ook vanuit Budget.
+- **Betaald** telt enkel je kastickets op. **Nog gepland** is wat je volgens je menu deze maand nog uitgeeft, plus wat je afvinkte maar waarvan je nog geen ticket ingaf.
+- **Geschat ticket:** begin je een nieuw menu zonder je ticket in te geven, dan bewaart de app de prijs uit je lijst als geschat ticket. Tik erop om het echte bedrag in te vullen.
+- **Voorstel bij een nieuw menu:** wat er van je maand over is, gedeeld door de dagen die nog komen, maal het aantal dagen van je menu. Je kan het altijd overschrijven. Zonder maandbudget stelt de app je laatste bedrag voor.
+- **Budget per maand in een plan:** dat bedrag wordt ook je maandbudget. Wijzig je later je maandbudget, dan herberekent de app dat menu. Vaste maaltijden blijven staan.
 - **Vorige maanden:** budget tegenover uitgegeven, met je gemiddelde over de maanden waarin je tickets ingaf.
 
 ## Koken en swipen
 
 - **Kookmodus:** veeg of tik door de stappen. Timers lopen door als je naar een andere stap gaat en geven geluid en een trilling. Dat werkt enkel zolang de app open op je scherm staat. Sluit je de kookmodus, dan ga je binnen de 3 uur verder waar je was.
 - **Na het koken:** tik uit wat je niet gebruikte voor je de ingrediënten van je voorraad aftrekt.
-- **Swipen:** rechts is in je plan, links is nee, omhoog is nu koken. Met "Vorige kaart" maak je een keuze ongedaan.
+- **Swipen:** rechts is in je menu, links is nee, omhoog is nu koken. Met "Vorige kaart" maak je een keuze ongedaan.
 
 ## Hoe de app rekent
 
-- **Budget:** per periode, of per maand. Een maandbedrag wordt gedeeld door het aantal dagen van de maand waarin je plan start, en vermenigvuldigd met je aantal dagen.
+- **Budget:** per periode, of per maand. Een maandbedrag wordt gedeeld door het aantal dagen van de maand waarin je menu start, en vermenigvuldigd met je aantal dagen.
 - **Hele pakken:** je betaalt altijd een volledig pak. Restjes gaan naar de volgende maaltijd.
-- **Eén keer per week winkelen:** een plan van meer dan 7 dagen geeft een lijst per week. Verse restjes tellen de week erna niet meer mee.
+- **Eén keer per week winkelen:** een menu van meer dan 7 dagen geeft een lijst per week. Verse restjes tellen de week erna niet meer mee.
 - **Peper, zout en water** worden niet aangerekend. Olie wel.
 - **Pannen:** duid je geen enkele pan aan, dan neemt de app aan dat je er wel een hebt bij je kookplaat. Duid je er minstens één aan, dan houdt ze er streng rekening mee.
+- **Afwisseling:** zolang er ruimte is in je budget, telt variatie zwaarder dan een paar euro besparen.
 - **Meal-prep uit:** nooit hetzelfde middag- of avondmaal twee dagen na elkaar.
 
 De planner start met een goedkoop plan (greedy) en ruilt daarna duizenden keren één maaltijd (simulated annealing). Dat past hier goed, omdat één pak pasta de prijs van meerdere maaltijden tegelijk beïnvloedt. Je budget is een harde grens. Lukt het niet, dan toont de app het goedkoopste plan dat ze vindt en hoeveel je tekortkomt.
 
+## Voeding en allergenen
+
+De voedingswaarden komen uit USDA FoodData Central (publiek domein) en staan in `data/productinfo.json`. Dat bestand maak je opnieuw met `scripts/productinfo.mjs`. Ontbreekt een waarde, dan zegt de app dat. Allergenen zijn de gewone samenstelling van een product, niet die van elk merk.
+
+Een barcode zoekt de app op bij Open Food Facts, enkel als je daarom vraagt. Alleen de cijfers van de code gaan naar buiten.
+
 ## Prijzen aanpassen
 
-**In de app (aanbevolen):** tik in je boodschappenlijst op een prijs, of ga naar Mijn keuken > Prijzen. Jouw prijs gaat altijd voor.
+**In de app (aanbevolen):** tik in je boodschappenlijst op een prijs, of ga naar Instellingen > Prijzen. Jouw prijs gaat altijd voor.
 
 **In het bestand `data/basisprijzen.json`:** elk product heeft een richtprijs. De prijs per winkel is die richtprijs maal de factor van de winkel bovenaan het bestand. Alle prijzen en factoren zijn schattingen, geen officiële prijzen.
 
@@ -107,8 +114,9 @@ Voeg een regel toe in `data/recepten.json`:
 ```
 
 - `toestellen` is een lijst van mogelijkheden. Hier: kookplaat én steelpan, óf een microgolf. Leeg (`[]`) betekent: geen toestel nodig.
-- `ingredienten` gebruikt de `id` uit `basisprijzen.json`, met de hoeveelheid voor 1 persoon.
-- De tekening van het bord maakt de app zelf op basis van de ingrediënten.
+- `ingredienten` gebruikt de `id` uit `basisprijzen.json`, met de hoeveelheid voor 1 persoon. De app vermenigvuldigt zelf met het aantal personen.
+- Een foto toevoegen: zet `public/fotos/mijn-soep.webp` klaar en voeg de maker en licentie toe in `data/fotos.json`. Met `gebruik` kan een gerecht de foto van een ander gerecht lenen. Zonder foto toont de app een icoon van het eerste ingrediënt.
+- Staat er een dierlijk product in dat de app nog niet kent, vul dan `src/lib/dieet.js` aan.
 
 Draai daarna `npm.cmd test`. Die controleert of alle ingrediënten bestaan.
 
@@ -116,10 +124,13 @@ Draai daarna `npm.cmd test`. Die controleert of alle ingrediënten bestaan.
 
 | Map | Inhoud |
 |---|---|
-| `data/` | recepten en prijzen |
+| `data/` | recepten, prijzen, voedingswaarden, allergenen en fotobronnen |
+| `public/fotos/` | foto's van gerechten, met vrije licentie (zie `data/fotos.json`) |
 | `src/lib/` | rekenwerk: planner, prijzen, budget, opslag |
 | `src/c/` | schermen |
 | `tests/` | automatische tests |
-| `mockup/` | de goedgekeurde mock-up uit fase 0 |
+| `supabase/` | database voor accounts, nog niet verbonden (zie `docs/DATABASE.md`) |
+| `docs/` | doorlichting en uitleg over de database |
+| `mockup/` | de mock-up van de eerste versie |
 
 Je toestellen, voorraad, plannen en budgetten staan enkel in de browser van het toestel waarop je de app gebruikt.

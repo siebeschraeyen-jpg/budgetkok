@@ -53,10 +53,21 @@ worst:p('l','M9 33C22 38 37 27 38 12')+p('a','M5 29c3-5 6-3 9-2 9 1 17-6 18-16 0
 appel:p('b','M24 12c0-6 4-9 9-9 0 6-4 9-9 9z')+p('a','M24 15c5-4 17-3 17 11 0 10-7 18-12 18-2 0-3-1-5-1s-3 1-5 1C14 44 7 36 7 26 7 12 19 11 24 15z')+c('b',15,24,3.500),
 courgette:p('a','M36 4c8 0 10 8 4 14L20 39c-6 6-13 6-16 2s-3-10 3-16L27 9c3-3 5-5 9-5z')+q('b',35,1,10,7,3)+c('b',15,31,2.500)+c('b',22,24,2.500)+c('b',29,17,2.500),
 ticket:p('a','M9 3l5 3 5-3 5 3 5-3 5 3 5-3v42l-5-3-5 3-5-3-5 3-5-3-5 3z')+q('b',15,13,18,5,2)+q('k',15,23,18,3,1.5)+q('k',15,30,10,3,1.5),
-promo:p('a','M24 3l6 5 8-1 1 8 6 5-4 7 2 8-8 2-4 7-7-3-7 3-4-7-8-2 2-8-4-7 6-5 1-8 8 1z')+c('b',18,18,4)+c('b',30,30,4)+p('k','M30 13l4 3-16 19-4-3z'),
 slot:q('a',8,21,32,23,7)+p('l','M15 22v-6a9 9 0 0 1 18 0v6')+c('k',24,32,4)
 };
 const ln=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-export const UIT=ln('M8 16 17 7M9 7h8v8');
 export const V=ln('M4 13l5 5L20 6'),X=ln('M6 6l12 12M18 6 6 18'),TERUG=ln('M15 5l-7 7 7 7'),VER=ln('M9 5l7 7-7 7'),ZOEK=ln('M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.500 15.500 21 21');
 
+export const SLOT=ln('M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3'),WISSEL=ln('M4 8h13l-3.500-3.500M20 16H7l3.500 3.500');
+
+// Fijne lijniconen voor de navigatie.
+const fijn = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const L = (d) => fijn(`<path d="${d}"/>`);
+export const LOGO = '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M16 7.500a8.500 8.500 0 0 1 8.500 8.500H16z" fill="currentColor"/><path d="M7.500 16a8.500 8.500 0 0 0 17 0" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/></svg>';
+export const N = {
+  overzicht: L('M4 11.500 12 4.500l8 7V20h-5.500v-5h-5v5H4z'), plan: L('M4 6.500h16V20H4zM4 10.500h16M8.500 3.500v5M15.500 3.500v5M8 14.500h3M8 17h6'),
+  recepten: L('M12 6.500C10 5 7 4.500 3.500 4.800v13.700c3.500-.3 6.500.2 8.500 1.700 2-1.500 5-2 8.500-1.700V4.800C17 4.500 14 5 12 6.500zM12 6.500v13.700'), lijst: L('M3.500 9h17l-1.800 10.500H5.300zM8 9l3-5.500M16 9l-3-5.500M9.500 12.500v3.500M14.500 12.500v3.500'),
+  winkels: L('M4.500 10v10h15V10M3.500 9.500 5.500 4h13l2 5.500c0 1.500-1.200 2.500-2.800 2.500S15 11 15 9.500C15 11 13.500 12 12 12S9 11 9 9.500C9 11 7.800 12 6.300 12S3.500 11 3.500 9.500zM10 20v-4.500h4V20'), voorraad: L('M7 7h10v2.500c1.500.8 2 2 2 3.500v7H5v-7c0-1.500.5-2.700 2-3.500zM8 3.500h8V7H8zM5 13.500h14'),
+  budget: L('M3.500 7.500V18a2 2 0 0 0 2 2h15V9.500h-15a2 2 0 0 1 0-4H18v4M16.500 14.800h.01'), analyse: L('M4 4v16h16M8.500 16v-4M13 16V8M17.500 16v-6'), instellingen: L('M4 7h9M17 7h3M4 17h3M11 17h9M15 4.800v4.400M9 14.800v4.400'), meer: L('M5 12h.01M12 12h.01M19 12h.01'),
+};
+export const HART = L('M12 20C6.500 16 3.500 12.800 3.500 9A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 8.500 2c0 3.800-3 7-8.500 11z'), STER = L('M12 3.800l2.500 5.200 5.700.8-4.100 4 1 5.700-5.100-2.700-5.100 2.700 1-5.700-4.100-4 5.700-.8z'), PUNTEN = L('M12 5.500h.01M12 12h.01M12 18.500h.01'), PLUS = L('M12 5v14M5 12h14'), WEG = L('M5 7h14M10 7V4.500h4V7M7 7l1 13h8l1-13'), CAMERA = L('M4 8h3.500L9 5.500h6L16.500 8H20v11.500H4zM12 16.500a3.200 3.200 0 1 0 0-6.400 3.200 3.200 0 0 0 0 6.400z');

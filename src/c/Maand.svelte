@@ -1,10 +1,10 @@
 <script>
-  import Icoon from './Icoon.svelte';
   import { TERUG, VER } from '../lib/iconen.js';
   import { K, S, ui, eur, eurKort, open, maandOverzicht, maandHistoriek, zetMaandbudget } from '../lib/staat.svelte.js';
   import { maandVan, plusMaand } from '../lib/maand.js';
   import { cijfers, leesBedrag, schrijfBedrag } from '../lib/budget.js';
   import { WKLEUR } from '../lib/teksten.js';
+  import { CATS } from '../lib/analyse.js';
   import { toon } from '../lib/datum.js';
   let { begin = null } = $props();
   const nu = maandVan(K.vandaag), naam = (m, o = { month: 'long', year: 'numeric' }) => toon(m + '-01', o);
@@ -31,16 +31,16 @@
   {/if}
 </div>
 <dl class="tel">
-  <div><dt><i class="vl"></i>Echt uitgegeven</dt><dd>{eur(o.uitgegeven)}</dd></div>
-  {#if o.dagen}<div><dt><i class="vl g"></i>Nog gepland</dt><dd>{eur(o.gepland)}</dd></div>
-    {#if o.budget !== null}<div><dt>{o.vrij < 0 ? 'Tekort na je plan' : 'Vrij na je plan'}</dt><dd class:rood={o.vrij < 0}>{eur(Math.abs(o.vrij))}</dd></div>{/if}{/if}
+  <div><dt><i class="vl"></i>Betaald</dt><dd>{eur(o.uitgegeven)}</dd></div>
+  {#if o.dagen}<div><dt><i class="vl g"></i>Nog gepland, geschat</dt><dd>{eur(o.gepland)}</dd></div>
+    {#if o.budget !== null}<div><dt>{o.vrij < 0 ? 'Tekort na je menu' : 'Vrij na je menu'}</dt><dd class:rood={o.vrij < 0}>{eur(Math.abs(o.vrij))}</dd></div>{/if}{/if}
 </dl>
-<h3 class="tus">Kastickets</h3>
-{#if o.tickets.length}<div class="grp">{#each o.tickets as t (t.id)}<button class="kr laag" onclick={() => open('ticket', { ticket: $state.snapshot(t), maand: m })}><Icoon n="winkel" k="shop" s="width:34px;height:34px;--ibb:{WKLEUR[t.winkel]}" /><span class="grow"><b>{t.winkel}</b><br><span class="mut sm">{toon(t.datum, { weekday: 'short', day: 'numeric', month: 'short' })}{t.geschat ? ', geschat: tik voor het echte bedrag' : t.geraamd ? `, gepland ${eur(t.geraamd)}` : ''}</span></span><b>{eur(t.bedrag)}</b></button>{/each}</div>
-{:else}<p class="mut">{m > nu ? 'Deze maand moet nog beginnen.' : `Nog geen kastickets in ${kort}.`}</p>{/if}
-{#if m <= nu}<button class="btn ghost breed mt" onclick={() => open('ticket', { maand: m })}>Kasticket ingeven</button>{/if}
+<h2 class="tus">Aankopen</h2>
+{#if o.tickets.length}<div class="grp">{#each o.tickets as t (t.id)}<button class="kr laag" onclick={() => open('ticket', { ticket: $state.snapshot(t), maand: m })}><i class="stip" style="background:{WKLEUR[t.winkel] ?? 'var(--icb)'}"></i><span class="grow"><b>{t.winkel}</b><br><span class="mut sm">{toon(t.datum, { weekday: 'short', day: 'numeric', month: 'short' })}{t.cat ? `, ${CATS[t.cat].toLowerCase()}` : ''}{t.bon ? ', met foto' : ''}{t.geschat ? ', geschat: tik voor het echte bedrag' : t.geraamd ? `, gepland ${eur(t.geraamd)}` : ''}</span></span><b>{eur(t.bedrag)}</b></button>{/each}</div>
+{:else}<p class="mut">{m > nu ? 'Deze maand moet nog beginnen.' : `Nog geen aankopen in ${kort}.`}</p>{/if}
+{#if m <= nu}<button class="btn lijn breed mt" onclick={() => open('ticket', { maand: m })}>Aankoop ingeven</button>{/if}
 {#if h.lijst.length}
-  <h3 class="tus">Vorige maanden</h3>
+  <h2 class="tus">Vorige maanden</h2>
   {#if h.gemiddeld !== null}<p class="gem">Gemiddeld gaf je <b>{eur(h.gemiddeld)}</b> per maand uit{h.aantal > 1 ? `, over ${h.aantal} maanden` : ''}.</p>{/if}
-  <div class="grp">{#each h.lijst as x (x.maand)}<button class="kr laag hist" onclick={(e) => { const v = e.currentTarget.closest('.sheet'); ga(x.maand); v.scrollTop = 0; }}><span class="grow"><b>{naam(x.maand)}</b><br><span class="mut sm">{x.budget === null ? 'geen budget gekozen' : `budget ${eurKort(x.budget)}`}</span></span><span class="rt"><b>{eur(x.uitgegeven)}</b>{#if x.budget !== null}<br><span class="sm" class:rood={x.uitgegeven > x.budget} class:mut={x.uitgegeven <= x.budget}>{eur(Math.abs(x.budget - x.uitgegeven))} {x.uitgegeven > x.budget ? 'te veel' : 'over'}</span>{/if}</span></button>{/each}</div>
+  <div class="grp">{#each h.lijst as x (x.maand)}<button class="kr laag hist" onclick={(e) => { const v = e.currentTarget.closest('.scr'); ga(x.maand); if (v) v.scrollTop = 0; }}><span class="grow"><b>{naam(x.maand)}</b><br><span class="mut sm">{x.budget === null ? 'geen budget gekozen' : `budget ${eurKort(x.budget)}`}</span></span><span class="rt"><b>{eur(x.uitgegeven)}</b>{#if x.budget !== null}<br><span class="sm" class:rood={x.uitgegeven > x.budget} class:mut={x.uitgegeven <= x.budget}>{eur(Math.abs(x.budget - x.uitgegeven))} {x.uitgegeven > x.budget ? 'te veel' : 'over'}</span>{/if}</span></button>{/each}</div>
 {/if}

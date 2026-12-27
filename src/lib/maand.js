@@ -1,12 +1,24 @@
 // Maandbudget, kastickets en historiek. Puur rekenwerk, zonder scherm.
 // maanden = { 'JJJJ-MM': { budget } }, ticket = { id, datum, winkel, bedrag, geraamd?, geschat? }
 import { afrond } from './budget.js';
+import { tel, min } from './geld.js';
 import { dagenInMaand, naarDatum, naarTekst, plusDagen, verschil } from './datum.js';
 
 export const maandVan = (dag) => dag.slice(0, 7);
 export const plusMaand = (m, n) => { const d = naarDatum(m + '-01'); d.setMonth(d.getMonth() + n); return maandVan(naarTekst(d)); };
 export const laatsteDag = (m) => `${m}-${dagenInMaand(m + '-01')}`;
-const som = (l, f) => afrond(l.reduce((s, x) => s + f(x), 0));
+const som = tel;
+
+/** Schuift wat vorige maand overbleef (of te veel uitgegeven werd) door. Enkel als die maand voorbij is en tickets heeft. */
+export function metOverdracht(maanden, tickets, vandaag) {
+  const uit = {}, nu = maandVan(vandaag);
+  for (const m in maanden) {
+    const v = plusMaand(m, -1), eigen = tickets.filter((t) => maandVan(t.datum) === v), b = maanden[v]?.budget;
+    const mee = v < nu && b > 0 && eigen.length ? min(b, som(eigen, (t) => t.bedrag)) : 0;
+    uit[m] = { budget: Math.max(0, tel([maanden[m].budget, mee])), overdracht: mee };
+  }
+  return uit;
+}
 
 /** Hoeveel dagen heeft de maand nog, vandaag meegerekend? */
 export const dagenOver = (m, vandaag) => m < maandVan(vandaag) ? 0 : m > maandVan(vandaag) ? dagenInMaand(m + '-01') : verschil(vandaag, laatsteDag(m)) + 1;
@@ -63,5 +75,5 @@ export function maakGeschat(plan, vandaag, id) {
 const isDatum = (x) => typeof x === 'string' && /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(x);
 const isBedrag = (x) => typeof x === 'number' && Number.isFinite(x) && x > 0 && x < 100000;
 export const ticketOk = (t) => !!t && typeof t === 'object' && typeof t.id === 'string' && isDatum(t.datum) && typeof t.winkel === 'string' && isBedrag(t.bedrag) &&
-  (t.geraamd === undefined || isBedrag(t.geraamd)) && (t.geschat === undefined || t.geschat === true);
+  (t.geraamd === undefined || isBedrag(t.geraamd)) && (t.geschat === undefined || t.geschat === true) && (t.cat === undefined || ['boodschappen', 'buitenshuis', 'huishouden', 'andere'].includes(t.cat)) && (t.bon === undefined || t.bon === true) && (t.nota === undefined || (typeof t.nota === 'string' && t.nota.length <= 200));
 export const maandOk = (m, x) => isDatum(m + '-01') && !!x && typeof x === 'object' && isBedrag(x.budget);

@@ -1,56 +1,48 @@
 <script>
-  import Icoon from './Icoon.svelte';
-  import { V } from '../lib/iconen.js';
-  import { S, K, ui, producten, eur, pakTekst, open, koopItem, losVoor, zeg } from '../lib/staat.svelte.js';
+  import { V, WEG } from '../lib/iconen.js';
+  import { S, K, producten, eur, pakTekst, open, naar, koopItem, losVoor, zeg, voegToe, vinkExtra, wisExtra, extraPrijs, extraSom, prijsBron } from '../lib/staat.svelte.js';
+  import { AFD, regels } from '../lib/lijst.js';
   import { WKLEUR } from '../lib/teksten.js';
-  import { promoTekst } from '../lib/promos.js';
+  import { tel } from '../lib/geld.js';
   import { plusDagen, toon } from '../lib/datum.js';
-  const AFD = ['Groenten en fruit', 'Brood', 'Zuivel en eieren', 'Vlees en vis', 'Vegetarisch', 'Ontbijt', 'Pasta, rijst en granen', 'Conserven', 'Wereldkeuken', 'Kruiden en sauzen', 'Bakken', 'Diepvries'];
-  let gekocht = $derived(S.plan?.gekocht ?? []);
-  let alle = $derived.by(() => {
-    if (!S.plan) return [];
-    const open_ = K.som.items.map((i) => ({ ...i, sleutel: `${i.id}-${i.week}-${i.winkel}`, af: false }));
-    const af = gekocht.map((i) => ({ ...i, af: true })), bezet = new Set(af.map((i) => i.sleutel));
-    for (const i of open_) while (bezet.has(i.sleutel)) i.sleutel += '+';
-    return [...open_, ...af].sort((a, b) => producten[a.id].naam.localeCompare(producten[b.id].naam));
-  });
-  let weken = $derived([...new Set(alle.map((i) => i.week))].sort((a, b) => a - b)), gekozen = $state(null);
+  import { kaalTekst, leesGetal, rest } from '../lib/tekst.js';
+  let alle = $derived(regels()), weken = $derived([...new Set(alle.map((i) => i.week))].sort((a, b) => a - b)), gekozen = $state(null);
   let week = $derived(weken.includes(gekozen) ? gekozen : (weken.find((w) => alle.some((i) => i.week === w && !i.af)) ?? weken[0]));
   let lijst = $derived(alle.filter((i) => i.week === week)), winkels = $derived([...new Set(lijst.map((i) => i.winkel))].sort());
-  let som = $derived(lijst.reduce((s, i) => s + i.kost, 0)), klaar = $derived(lijst.filter((i) => i.af).length);
+  let som = $derived(tel([tel(lijst, (i) => i.kost), extraSom(S.extra)])), klaar = $derived(lijst.filter((i) => i.af).length + S.extra.filter((x) => x.af).length), totaal = $derived(lijst.length + S.extra.length);
   const afd = (w) => AFD.map((a) => [a, lijst.filter((i) => i.winkel === w && producten[i.id].afdeling === a)]).filter((x) => x[1].length);
-  const rest = (i) => { const p = producten[i.id]; if (i.over < 1e-6) return 'gaat helemaal op'; if (p.eenheid !== 'st' && i.over >= 1000) return `${String(Math.round(i.over / 100) / 10).replace('.', ',')} ${p.eenheid === 'g' ? 'kg' : 'l'} over`; const n = Math.round(i.over * 10) / 10; return `${String(n).replace('.', ',')} ${p.eenheid === 'st' ? (n > 1 ? 'stuks' : 'stuk') : p.eenheid} over`; };
-  const korteDag = (d) => toon(d, { weekday: 'short', day: 'numeric', month: 'short' });
-  let morgen = $derived(plusDagen(K.vandaag, 1)), haast = $derived(lijst.filter((i) => !i.af && i.promo && i.promo.tot <= morgen));
-  // Winkels waar je iets afvinkte, maar waarvan je het kasticket nog niet ingaf.
-  let los = $derived([...new Set(losVoor(null).map((g) => g.winkel))]), alles = $derived(klaar === lijst.length);
+  let los = $derived([...new Set(losVoor(null).map((g) => g.winkel))]), alles = $derived(klaar === totaal);
+  let naam = $state(''), aantal = $state('1'), prijs = $state(''), prod = $state(null);
+  let ideeen = $derived(naam.trim().length > 1 && !prod ? Object.values(producten).filter((p) => kaalTekst(p.naam).includes(kaalTekst(naam.trim()))).slice(0, 4) : []);
+  function erbij(e) { e.preventDefault(); if (!naam.trim()) return; const n = Math.round(leesGetal(aantal) ?? 1); voegToe({ naam, prod, n: Math.max(1, Math.min(99, n)), prijs: leesGetal(prijs) }); zeg(naam.trim() + ' staat op je lijst'); naam = ''; aantal = '1'; prijs = ''; prod = null; }
   async function kopieer() {
-    const t = winkels.map((w) => `${w}\n` + afd(w).flatMap(([, l]) => l).filter((i) => !i.af).map((i) => `- ${i.n} x ${producten[i.id].naam}${pakTekst(producten[i.id]) ? ` (${pakTekst(producten[i.id])})` : ''}${i.promo ? `, promo ${promoTekst(i.promo)}` : ''}`).join('\n')).join('\n\n');
-    try { await navigator.clipboard.writeText(t); }
-    catch { // zonder https werkt het klembord niet: oude methode
-      const v = document.createElement('textarea'); v.value = t; document.body.append(v); v.select(); const ok = document.execCommand('copy'); v.remove(); if (!ok) return zeg('Kopiëren lukt niet in deze browser');
-    }
+    const t = [...winkels.map((w) => `${w}\n` + afd(w).flatMap(([, l]) => l).filter((i) => !i.af).map((i) => `- ${i.n} x ${producten[i.id].naam}${pakTekst(producten[i.id]) ? ` (${pakTekst(producten[i.id])})` : ''}`).join('\n')), S.extra.some((x) => !x.af) ? 'Zelf toegevoegd\n' + S.extra.filter((x) => !x.af).map((x) => `- ${x.n} x ${x.naam}`).join('\n') : ''].filter(Boolean).join('\n\n');
+    try { if (navigator.share && matchMedia('(pointer:coarse)').matches) return await navigator.share({ title: 'Boodschappen', text: t }); await navigator.clipboard.writeText(t); }
+    catch (x) { if (x?.name === 'AbortError') return; const v = document.createElement('textarea'); v.value = t; document.body.append(v); v.select(); const ok = document.execCommand('copy'); v.remove(); if (!ok) return zeg('Kopiëren lukt niet in deze browser'); }
     zeg('Lijst gekopieerd');
   }
 </script>
-{#snippet tickets()}<div class="pad mt"><div class="tkk"><h3>Klaar met winkelen?</h3><p class="sm">Geef het echte bedrag van je kasticket in.</p><div class="bs">{#each los as w}<button class="btn s" onclick={() => open('ticket', { winkel: w })}>Kasticket {w}</button>{/each}</div></div></div>{/snippet}
+{#snippet tickets()}<div class="pad mt smal"><div class="tkk"><h3>Klaar met winkelen?</h3><p class="sm">Geef het echte bedrag van je kasticket in. Pas dan telt het als uitgegeven.</p><div class="bs">{#each los as w}<button class="btn s" onclick={() => open('ticket', { winkel: w })}>Kasticket {w}</button>{/each}</div></div></div>{/snippet}
 <div class="scr">
-  {#if !alle.length}
-    <div class="top"><h1>Boodschappen</h1></div>
-    <div class="pad leeg">{#if S.plan}<h2>Je hebt alles in huis</h2><p class="mut">Voor dit plan moet je niet naar de winkel.</p><button class="btn" onclick={() => (ui.tab = 'plan')}>Bekijk mijn plan</button>{:else}<h2>Nog geen lijst</h2><p class="mut">Je lijst volgt vanzelf uit je plan.</p><button class="btn" onclick={() => { ui.tab = 'plan'; open('budget', { nieuw: true }); }}>Maak een plan</button>{/if}</div>
-  {:else}
-    <div class="top kort"><h1>Boodschappen</h1><button class="btn s ghost" onclick={kopieer}>Kopieer lijst</button></div>
-    <p class="pad mut">{klaar} van {lijst.length} in je kar, samen {eur(som)}</p>
-    {#if weken.length > 1}<div class="hs mt">{#each weken as w}<button class="chip" aria-pressed={w === week} onclick={() => (gekozen = w)}>{w === 0 ? 'Eerste keer' : 'Vanaf ' + toon(plusDagen(S.plan.start, w * 7), { day: 'numeric', month: 'short' })}</button>{/each}</div>{/if}
-    {#if haast.length}<div class="pad mt"><div class="warn" role="status"><h3>{haast.length > 1 ? `${haast.length} promo’s lopen` : 'Een promo loopt'} bijna af</h3><p class="sm">{haast.map((i) => `${producten[i.id].naam} bij ${i.winkel} (${i.promo.tot === K.vandaag ? 'vandaag nog' : 'tot en met morgen'})`).join(', ')}.</p></div></div>{/if}
-    {#if los.length && alles}{@render tickets()}{/if}
-    {#each winkels as w (w)}
-      <div class="sect mid"><h2 class="row"><Icoon n="winkel" k="shop" s="width:32px;height:32px;--ik:var(--bg);--ibb:{WKLEUR[w]}" />{w}</h2><b>{eur(lijst.filter((i) => i.winkel === w).reduce((s, i) => s + i.kost, 0))}</b></div>
-      <div class="pad">{#each afd(w) as [a, l] (a)}<p class="mut sm afd">{a}</p><div class="grp">
-        {#each l as i (i.sleutel)}<div class="itr"><button class="it" role="checkbox" aria-checked={i.af} onclick={() => koopItem(i)}><span class="ck">{@html V}</span><span class="grow x"><span class="nm">{i.n} × {producten[i.id].naam.toLowerCase()}</span><br><span class="sm mut">{pakTekst(producten[i.id])}{pakTekst(producten[i.id]) ? ', ' : ''}{rest(i)}</span>{#if i.promo}<br><span class="sm"><span class="pro">{promoTekst(i.promo)}</span><span class="mut nw">t/m {korteDag(i.promo.tot)}</span></span>{/if}</span></button><button class="pr" class:x={i.af} disabled={i.af} onclick={() => open('prijs', { id: i.id })} aria-label="Prijs van {producten[i.id].naam} aanpassen">{eur(i.kost)}</button></div>{/each}</div>{/each}</div>
-    {/each}
-    {#if los.length && !alles}{@render tickets()}{/if}
-    <div class="pad mt"><button class="btn ghost breed" onclick={() => open('promos')}>Promo’s ingeven</button></div>
-    <p class="pad mut sm noot">Afgevinkt gaat meteen naar je voorraad. Klopt een prijs niet? Tik erop.</p>
-  {/if}
+  <div class="top smal"><h1>Boodschappen</h1>{#if totaal}<button class="btn s lijn" onclick={kopieer}>Deel</button>{/if}</div>
+  {#if totaal}
+    <div class="pad smal"><p class="cijfer">{totaal - klaar}<small>nog te kopen, {klaar} in je kar. Alles samen geschat op {eur(som)}</small></p>
+      <div class="tools mt"><button class="btn s" onclick={() => open('winkelen')}>Start winkelmodus</button><button class="btn s lijn" onclick={() => naar('winkels')}>Vergelijk winkels</button></div></div>
+    {#if weken.length > 1}<div class="hs mt smal">{#each weken as w}<button class="chip" aria-pressed={w === week} onclick={() => (gekozen = w)}>{w === 0 ? 'Eerste keer' : 'Vanaf ' + toon(plusDagen(S.plan.start, w * 7), { day: 'numeric', month: 'short' })}</button>{/each}</div>{/if}
+  {:else}<div class="pad leeg smal">{#if S.plan}<h2>Je hebt alles in huis</h2><p class="mut">Voor dit menu moet je niet naar de winkel.</p><button class="btn" onclick={() => naar('plan')}>Bekijk mijn menu</button>{:else}<h2>Nog geen lijst</h2><p class="mut">Je lijst volgt vanzelf uit je menu. Je kan hieronder ook zelf iets opschrijven.</p><button class="btn" onclick={() => open('start')}>Stel mijn menu samen</button>{/if}</div>{/if}
+  {#if los.length && alles}{@render tickets()}{/if}
+  {#each winkels as w (w)}
+    <div class="sect smal"><h2 class="wn"><i style="background:{WKLEUR[w]}"></i>{w}</h2><b>± {eur(tel(lijst.filter((i) => i.winkel === w), (i) => i.kost))}</b></div>
+    <div class="pad smal">{#each afd(w) as [a, l] (a)}<p class="mut sm afd">{a}</p><div class="grp">
+      {#each l as i (i.sleutel)}{@const p = producten[i.id]}<div class="itr"><button class="it" role="checkbox" aria-checked={i.af} onclick={() => koopItem(i)}><span class="ck">{@html V}</span><span class="grow x"><span class="nm">{i.n} × {p.naam.toLowerCase()}</span><br><span class="sm mut">{pakTekst(p)}{pakTekst(p) ? ', ' : ''}{rest(p, i.over)}</span></span></button><button class="pr" class:x={i.af} disabled={i.af} onclick={() => open('product', { id: i.id, lijst: true })} aria-label="{p.naam}: prijs en alternatieven, {eur(i.kost)}">{prijsBron(i.id, i.winkel).zeker ? '' : '± '}{eur(i.kost)}</button></div>{/each}</div>{/each}</div>
+  {/each}
+  <div class="sect smal"><h2>Zelf toegevoegd</h2></div>
+  <div class="pad smal">
+    {#if S.extra.length}<div class="grp">{#each S.extra as x (x.id)}<div class="itr"><button class="it" role="checkbox" aria-checked={x.af} onclick={() => vinkExtra(x)}><span class="ck">{@html V}</span><span class="grow x"><span class="nm">{x.n} × {x.naam.toLowerCase()}</span>{#if extraPrijs(x) !== null}<br><span class="sm mut">{x.prijs ? '' : '± '}{eur(extraPrijs(x) * x.n)}</span>{/if}</span></button><button class="ib" aria-label="{x.naam} verwijderen" onclick={() => wisExtra(x)}>{@html WEG}</button></div>{/each}</div>
+      {#if S.extra.some((x) => x.af)}<button class="lk" onclick={() => (S.extra = S.extra.filter((x) => !x.af))}>Wis wat afgevinkt is</button>{/if}{/if}
+    <form class="vorm mt" onsubmit={erbij}><label class="veld">Wat heb je nog nodig?<input bind:value={naam} oninput={() => (prod = null)} maxlength="60" autocomplete="off" placeholder="Bijvoorbeeld koffie" /></label>
+      {#if ideeen.length}<div class="bs">{#each ideeen as p (p.id)}<button type="button" class="chip" onclick={() => { naam = p.naam; prod = p.id; }}>{p.naam}</button>{/each}</div>{/if}
+      <div class="rij2"><label class="veld">Aantal<input bind:value={aantal} inputmode="numeric" maxlength="2" /></label><label class="veld">Prijs per stuk<input bind:value={prijs} inputmode="decimal" maxlength="6" placeholder="Niet verplicht" /></label></div><button class="btn lijn" disabled={!naam.trim()}>Zet op mijn lijst</button></form></div>
+  {#if los.length && !alles}{@render tickets()}{/if}
+  <p class="pad mut sm noot smal">Afgevinkt gaat meteen naar je voorraad. Een ± betekent dat de prijs geschat is. Tik op een prijs om hem aan te passen.</p>
 </div>
