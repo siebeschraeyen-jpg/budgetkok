@@ -1,4 +1,5 @@
 <script>
+  import Installeer from './c/Installeer.svelte';
   import Start from './c/Start.svelte';
   import Overzicht from './c/Overzicht.svelte';
   import Plan from './c/Plan.svelte';
@@ -67,7 +68,8 @@
 </script>
 <svelte:window onkeydown={toets} />
 <div class="stage"><main class="phone" data-m={S.thema === 'donker' ? 'dark' : 'light'}>
-  {#if !S.klaar}<Start />
+  {#if app.pagina}<Installeer />
+  {:else if !S.klaar}<Start />
   {:else}
     <div class="vlak" inert={!!L}>{#key S.tab}<Tab />{/key}
       <nav class="bar" aria-label="Hoofdmenu"><span class="logo">{@html LOGO}<b>SmartPlate</b></span>
@@ -98,6 +100,6 @@
       {/if}
     {/if}
   {/if}
-  {#if app.nieuw && S.klaar && !L}<div class="nieuwv"><span>Er is een nieuwe versie</span><button class="btn cit s" onclick={vernieuw}>Vernieuw</button></div>{/if}
+  {#if app.nieuw && !L && !app.pagina}<div class="nieuwv"><span>Er is een nieuwe versie</span><button class="btn cit s" onclick={vernieuw}>Vernieuw</button></div>{/if}
   <div class="toast" class:hoog={!!L} class:on={ui.toast || (ui.bezig && !L && S.klaar)} role="status"><span>{ui.toast || (ui.bezig ? 'Je menu wordt aangepast' : '')}</span>{#if ui.actie}<button onclick={ui.actie.doe}>{ui.actie.tekst}</button>{/if}</div>
 </main></div>

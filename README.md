@@ -35,8 +35,8 @@ Open daarna http://localhost:5173 in Chrome. Stoppen doe je met Ctrl+C. (We schr
 
 ## Op je gsm installeren
 
-1. Open het adres van de app (`https://<jouw-gebruikersnaam>.github.io/budgetkok/`) in Chrome op je Android.
-2. Ga naar Instellingen en tik op "Zet SmartPlate op je beginscherm". Zie je die knop niet, kies dan in het Chrome-menu "Toevoegen aan startscherm".
+1. Open de installeerlink (`https://<jouw-gebruikersnaam>.github.io/budgetkok/?installeer`) in Chrome op je Android.
+2. Tik op "Installeer SmartPlate". Zie je die knop niet, kies dan in het Chrome-menu "Toevoegen aan startscherm".
 3. Open de app één keer met internet. Daarna werkt ze ook zonder.
 
 ## Een nieuwe versie online zetten
